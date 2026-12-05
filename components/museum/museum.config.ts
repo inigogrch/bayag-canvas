@@ -7,12 +7,12 @@ export const museumConfig = {
   // How the wall dissolves into black at the edges of the screen. Tuned live with the dials in development.
   vignette: {
     on: true,
-    sides: 96, // px the left and right edges take to fade
-    topBottom: 128, // px the top and bottom edges take to fade
-    edge: 0, // how much of a piece still shows at the very edge: 0 is black, 1 is no fade
-    curve: 0.55, // how the fade falls: low is an even ramp, high keeps pieces bright until close to the edge
-    corners: 0.5, // extra darkness in the corners: 0 none, 1 black
-    cornerReach: 62, // % from the centre where the corner darkening begins
+    sides: 192, // px the left and right edges take to fade
+    topBottom: 138, // px the top and bottom edges take to fade
+    edge: 0.24, // how much of a piece still shows at the very edge: 0 is black, 1 is no fade
+    curve: 0.69, // how the fade falls: low is an even ramp, high keeps pieces bright until close to the edge
+    corners: 0.94, // extra darkness in the corners: 0 none, 1 black
+    cornerReach: 61, // % from the centre where the corner darkening begins
   },
 }
 
