@@ -12,6 +12,7 @@ import { ArtCard, artArtist, artCardSize, artTitle } from './ArtCard'
 import type { CardsConfig } from './cards.config'
 import { bounds, layoutSpread, layoutStack, type Placed } from './layout'
 import { cardLook } from './look'
+import { lookConfig } from './look.config'
 import { NOTE_H, NOTE_W, NoteCard } from './NoteCard'
 import styles from './cards.module.css'
 
@@ -44,7 +45,10 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
   // What this card's own pieces decide about its look: where the cards land, each piece's frame,
   // the paper's tint and wear, and the seal's ink. Without it every card uses the config as given.
   const look = useMemo(() => (base.followPicks ? cardLook(card) : null), [base.followPicks, card])
-  const cfg = useMemo(() => (look ? { ...base, seed: look.seed, layout: look.layout } : base), [base, look])
+  const cfg = useMemo(
+    () => (look && lookConfig.followLayout ? { ...base, seed: look.seed, layout: look.layout } : base),
+    [base, look],
+  )
   const frameOf = (id: string) => look?.frames[id] ?? cfg.artStyle
   const [phase, setPhase] = useState<Phase>(open ? 'spread' : 'closed')
   // A sealed envelope arriving on the page fades up into place; an already-open card just appears.
@@ -155,8 +159,8 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
           readingError={readingError}
           seed={cfg.seed}
           tone={cfg.paperTone}
-          hue={look?.paperHue}
-          chroma={look?.noteChroma}
+          hue={lookConfig.tintNote ? look?.paperHue : undefined}
+          chroma={lookConfig.tintNote ? look?.noteChroma : undefined}
           slipOpacity={cfg.slipOpacity}
           paperclip={cfg.paperclip}
           tucked={tucked}

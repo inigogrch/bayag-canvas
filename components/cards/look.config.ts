@@ -4,6 +4,11 @@ import type { ArtStyle, SpreadLayout } from './cards.config'
 // How a card takes its look from the pieces picked for it. These are all the rules: retune freely.
 // `followPicks` in cards.config.ts switches the whole thing off, and every card then uses the keeper.
 export const lookConfig = {
+  // Whether the pieces decide how the cards are arranged once dealt (and their exact spots). Off: every
+  // card uses the saved keeper's arrangement (cards.config.ts / configs/keeper.json).
+  followLayout: false,
+  // Whether the note's paper takes the colour of the pieces. Off: it keeps the envelope's paper colour.
+  tintNote: false,
   // The frame each piece's card gets, by what the piece is.
   frames: {
     painting: 'label',
