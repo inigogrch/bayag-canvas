@@ -82,16 +82,17 @@ export function NoteCard({
         <div
           style={{
             position: 'absolute',
-            right: tucked ? 10 : -34,
-            bottom: tucked ? 12 : -30,
-            transition: `right ${slideSeconds}s cubic-bezier(0.22, 1, 0.36, 1), bottom ${slideSeconds}s cubic-bezier(0.22, 1, 0.36, 1)`,
+            right: 10,
+            bottom: 12,
+            // Slides out by transform, so the move is the compositor's and nothing is laid out again.
+            transition: `transform ${slideSeconds}s cubic-bezier(0.22, 1, 0.36, 1)`,
             width: NOTE_W * 0.6,
             minHeight: NOTE_H * 0.26,
             padding: '18px 16px 14px',
-            transform: 'rotate(3.5deg)',
+            transform: tucked ? 'rotate(3.5deg)' : 'translate(44px, 42px) rotate(3.5deg)',
             background: `rgba(246, 244, 238, ${slipOpacity})`,
-            backdropFilter: 'blur(1.4px)',
-            WebkitBackdropFilter: 'blur(1.4px)',
+            backdropFilter: 'var(--slip-blur, blur(1.4px))',
+            WebkitBackdropFilter: 'var(--slip-blur, blur(1.4px))',
             boxShadow: '0 1px 2px rgba(0,0,0,0.18), inset 0 0 0 0.5px rgba(255,255,255,0.6)',
             color: INK,
           }}

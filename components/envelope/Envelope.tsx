@@ -4,6 +4,7 @@ import { motion, useMotionValue, useReducedMotion, useTransform, type MotionValu
 import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { envelopeCopy } from '@/content/envelope-copy'
 import { SANS, SERIF, envelopeConfig, LAB_CARD_WIDTH, lightVec, printInk, type EnvelopeConfig } from './envelope.config'
+import { blurredGradientImage, dropShadowImage, paddedStyle, type Padded } from './flat'
 import { flipX, flipY, toD, wobblePoints, type Pt } from './geometry'
 import { InkFilter, Inked, SealMarks } from './ink'
 import { Crease, Paper, useSvgId } from './paper'
@@ -51,6 +52,8 @@ const face: CSSProperties = {
   inset: 0,
   backfaceVisibility: 'hidden',
   WebkitBackfaceVisibility: 'hidden',
+  // Its own stacking context, so the shadow drawn under the paper stays inside the face.
+  isolation: 'isolate',
 }
 
 export interface EnvelopeProps {
@@ -94,13 +97,18 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
       bottom: sheet(flipY(topRaw, FT), 'fb'),
     }
     const flaps = {} as Record<Key, { front: string; back: string }>
+    // Each face casts a small shadow onto what lies under it, drawn once into an image that turns with the face.
+    const shadows = {} as Record<Key, { front: Padded; back: Padded }>
+    const cast = (d: string, f: FlapDef) =>
+      dropShadowImage(d, f.box.w, f.box.h, round2(-lx * 1.5 * K), round2(-ly * 1.5 * K), round2((1 + cfg.shadowSoft * 3) * K), 'rgba(0,0,0,0.35)')
     for (const f of FLAPS) {
       const p = pts[f.key]
       flaps[f.key] = { front: toD(p), back: toD(f.axis === 'X' ? flipY(p, FT) : flipX(p, FS)) }
+      shadows[f.key] = { front: cast(flaps[f.key].front, f), back: cast(flaps[f.key].back, f) }
     }
     const base = toD(sheet([[0, 0], [BW, 0], [BW, BH], [0, BH]], 'base', 3 * K))
-    return { flaps, base }
-  }, [cfg.seed, cfg.edgeWear, cfg.cornerRadius])
+    return { flaps, shadows, base }
+  }, [cfg.seed, cfg.edgeWear, cfg.cornerRadius, cfg.shadowSoft, lx, ly])
 
   const angles: Record<Key, MotionValue<number>> = {
     left: useMotionValue(open ? 0 : 180),
@@ -109,6 +117,9 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
     top: useMotionValue(open ? 0 : -180),
   }
   const press = useMotionValue(1)
+  // While a sequence runs, the folder and the flap faces get their own layers: they are drawn once and
+  // then only moved. At rest they are dropped again so the page is drawn sharp at its final size.
+  const promote = useMotionValue('auto')
   const fade = useMotionValue(1)
   const lifted = liftCard ? 1.03 : 1
   const cardScale = useMotionValue(open ? lifted : 1)
@@ -124,6 +135,7 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
     if (shown.current === open) return
     shown.current = open
     const { alive, go } = start()
+    promote.set('transform')
     const d = cfg.duration
     const spring = { type: 'spring' as const, duration: d, bounce: cfg.bounce }
     const run = async () => {
@@ -151,14 +163,15 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
         )
       }
     }
-    run()
+    run().then(() => {
+      if (alive()) promote.set('auto')
+    })
     // Motion values are stable; only `open` starts a sequence.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const blur = (6 + cfg.shadowSoft * 30) * K
   const dist = (6 + cfg.shadowSoft * 14) * K
-  const flapShadow = `drop-shadow(${px(-lx * 1.5 * K)} ${px(-ly * 1.5 * K)} ${px((1 + cfg.shadowSoft * 3) * K)} rgba(0,0,0,0.35))`
   const sealX = BW / 2 + cfg.stampX * BW
   const sealY = FT - 6 * K + cfg.stampY * BH
   const sealSize = cfg.stampSize * K
@@ -209,7 +222,7 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
 
   return (
     <div className={styles.root} style={{ width: ENVELOPE_SIZE.width, height: ENVELOPE_SIZE.height }}>
-      <motion.div className={styles.folder} style={{ width: BW, height: BH, scale: press, opacity: fade, perspective: PERSPECTIVE }}>
+      <motion.div className={styles.folder} style={{ width: BW, height: BH, scale: press, opacity: fade, perspective: PERSPECTIVE, willChange: promote }}>
         <div
           className={styles.tableShadow}
           style={{ boxShadow: `${px(-lx * dist)} ${px(-ly * dist)} ${px(blur)} rgba(0,0,0,0.75), 0 1px 2px rgba(0,0,0,0.6)` }}
@@ -236,7 +249,8 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
           <Flap key={f.key} def={f} angle={angles[f.key]} light={[lx, ly]}>
             {(shade) => (
               <>
-                <div style={{ ...face, filter: flapShadow }}>
+                <motion.div style={{ ...face, willChange: promote }}>
+                  <div style={{ ...paddedStyle(geo.shadows[f.key].front, f.box.w, f.box.h), zIndex: -1 }} />
                   <Paper w={f.box.w} h={f.box.h} d={geo.flaps[f.key].front} cfg={cfg} salt={`in${f.key}`} tone="inside">
                     <HingeCrease def={f} cfg={cfg} side="front" />
                     <defs>
@@ -245,10 +259,11 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
                     <Inked filterId={`print${printId}${f.key}`} opacity={0.85}>
                       {inside[f.key]}
                     </Inked>
-                    <motion.path d={geo.flaps[f.key].front} fill="#000" style={{ opacity: shade }} />
                   </Paper>
-                </div>
-                <div style={{ ...face, filter: flapShadow, transform: f.axis === 'X' ? 'rotateX(180deg)' : 'rotateY(180deg)' }}>
+                  <Shade w={f.box.w} h={f.box.h} d={geo.flaps[f.key].front} shade={shade} />
+                </motion.div>
+                <motion.div style={{ ...face, willChange: promote, transform: f.axis === 'X' ? 'rotateX(180deg)' : 'rotateY(180deg)' }}>
+                  <div style={{ ...paddedStyle(geo.shadows[f.key].back, f.box.w, f.box.h), zIndex: -1 }} />
                   <Paper w={f.box.w} h={f.box.h} d={geo.flaps[f.key].back} cfg={cfg} salt={`out${f.key}`} tone="outside" creases={f.key === 'top'}>
                     <HingeCrease def={f} cfg={cfg} side="back" />
                     {f.key === 'top' && <SealMarks cfg={cfg} x={sealX} y={sealY} size={sealSize} ring={envelopeCopy.sealRing} />}
@@ -257,9 +272,9 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
                         <SealMarks cfg={cfg} x={sealX} y={sealY} size={sealSize} ring={envelopeCopy.sealRing} excludeD={geo.flaps.top.back} />
                       </g>
                     )}
-                    <motion.path d={geo.flaps[f.key].back} fill="#000" style={{ opacity: shade }} />
                   </Paper>
-                </div>
+                  <Shade w={f.box.w} h={f.box.h} d={geo.flaps[f.key].back} shade={shade} />
+                </motion.div>
               </>
             )}
           </Flap>
@@ -286,18 +301,24 @@ function Flap({ def, angle, light, children }: { def: FlapDef; angle: MotionValu
   const reach = useTransform(lift, (o) => o * 14 * K)
   const sx = useTransform(reach, (r) => -light[0] * r)
   const sy = useTransform(reach, (r) => -light[1] * r)
-  const fall = { left: 'to right', right: 'to left', top: 'to bottom', bottom: 'to top' }[def.key]
+  const fall = ({ left: 'right', right: 'left', top: 'bottom', bottom: 'top' } as const)[def.key]
   const area: CSSProperties =
     def.axis === 'X'
       ? { left: 0, width: BW, height: FT, ...(def.key === 'top' ? { top: 0 } : { bottom: 0 }) }
       : { top: 0, height: BH, width: FS, ...(def.key === 'left' ? { left: 0 } : { right: 0 }) }
+  // The soft shadow is blurred once into an image; only its opacity and offset change as the flap turns.
+  const w = def.axis === 'X' ? BW : FS
+  const h = def.axis === 'X' ? FT : BH
+  const soft = useMemo(() => blurredGradientImage(w, h, fall, [[0, 0.55], [0.55, 0.18], [1, 0]], 6), [w, h, fall])
   return (
     <>
       <motion.div
         aria-hidden="true"
         className={styles.liftShadow}
-        style={{ ...area, zIndex: def.z - 1, opacity: lift, x: sx, y: sy, background: `linear-gradient(${fall}, rgba(0,0,0,0.55), rgba(0,0,0,0.18) 55%, rgba(0,0,0,0))` }}
-      />
+        style={{ ...area, zIndex: def.z - 1, opacity: lift, x: sx, y: sy }}
+      >
+        <div style={paddedStyle(soft, w, h)} />
+      </motion.div>
       <motion.div
         className={styles.flap}
         style={{
@@ -330,6 +351,22 @@ function HingeCrease({ def, cfg, side }: { def: FlapDef; cfg: EnvelopeConfig; si
 }
 
 const px = (n: number) => `${n.toFixed(2)}px`
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** Darkens a face as it turns away from the light, on its own layer so the face is never redrawn for it. */
+function Shade({ w, h, d, shade }: { w: number; h: number; d: string; shade: MotionValue<number> }) {
+  return (
+    <motion.svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      aria-hidden="true"
+      style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible', pointerEvents: 'none', opacity: shade, willChange: 'opacity' }}
+    >
+      <path d={d} fill="#000" />
+    </motion.svg>
+  )
+}
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V']
 

@@ -47,6 +47,11 @@
   cursor: pointer;
 }
 
+/* A card in flight drops the note slip's backdrop blur, which would otherwise be redone every frame. */
+.moving {
+  --slip-blur: none;
+}
+
 .card:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 6px;

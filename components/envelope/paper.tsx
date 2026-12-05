@@ -2,6 +2,7 @@
 
 import { useId, useMemo, type ReactNode } from 'react'
 import { lightVec, paperColor, type EnvelopeConfig } from './envelope.config'
+import { svgUrl } from './flat'
 import { rng, turb } from './random'
 
 export type Tone = 'outside' | 'inside'
@@ -19,6 +20,9 @@ interface PaperProps {
   creases?: boolean
   children?: ReactNode
 }
+
+/** Room around the sheet inside its texture image, so a wobbled edge past the box is not cut off. */
+const PAD = 2
 
 export function useSvgId() {
   return useId().replace(/[^a-zA-Z0-9]/g, '')
@@ -73,10 +77,42 @@ export function Paper({ w, h, d, cfg, salt, tone = 'outside', alpha = 1, creases
     })
   }, [creases, seed, salt, cfg.wearCreases, w, h])
 
-  // Remap lit wrinkles so a flat area lands on the soft-light neutral (0.5).
-  const flat = Math.sin((60 * Math.PI) / 180)
-  const slope = 3
-  const intercept = 0.5 - slope * flat
+  const body = useMemo(() => {
+    // Remap lit wrinkles so a flat area lands on the soft-light neutral (0.5).
+    const flat = Math.sin((60 * Math.PI) / 180)
+    const slope = 3
+    const intercept = 0.5 - slope * flat
+    const box = `filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"`
+    const fn = (c: string) => `<feFunc${c} type="linear" slope="${slope}" intercept="${intercept}"/>`
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w + 2 * PAD}" height="${h + 2 * PAD}" viewBox="${-PAD} ${-PAD} ${w + 2 * PAD} ${h + 2 * PAD}">` +
+      '<defs>' +
+      `<clipPath id="k"><path d="${d}"/></clipPath>` +
+      `<filter id="g" ${box}><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="${turb(seed, salt + 'g')}"/>` +
+      '<feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1"/></filter>' +
+      `<filter id="l" ${box}><feTurbulence type="fractalNoise" baseFrequency="0.01 0.42" numOctaves="2" seed="${turb(seed, salt + 'l')}"/>` +
+      '<feColorMatrix type="matrix" values="1.8 0 0 0 -0.4  1.8 0 0 0 -0.4  1.8 0 0 0 -0.4  0 0 0 0 1"/></filter>' +
+      `<filter id="c" ${box}><feTurbulence type="fractalNoise" baseFrequency="0.007" numOctaves="3" seed="${turb(seed, salt + 'c')}" result="t"/>` +
+      `<feDiffuseLighting in="t" surfaceScale="${1 + cfg.cockle * 7}" diffuseConstant="1" lighting-color="#fff"><feDistantLight azimuth="${cfg.lightAngle}" elevation="60"/></feDiffuseLighting>` +
+      `<feComponentTransfer>${fn('R')}${fn('G')}${fn('B')}</feComponentTransfer></filter>` +
+      '<filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5"/></filter>' +
+      `<linearGradient id="n" gradientUnits="objectBoundingBox" x1="${0.5 + lx * 0.5}" y1="${0.5 + ly * 0.5}" x2="${0.5 - lx * 0.5}" y2="${0.5 - ly * 0.5}">` +
+      '<stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.14"/></linearGradient>' +
+      '</defs>' +
+      '<g clip-path="url(#k)">' +
+      `<rect width="${w}" height="${h}" fill="${base}"/>` +
+      `<rect width="${w}" height="${h}" filter="url(#c)" opacity="${0.25 + cfg.cockle * 0.75}" style="mix-blend-mode:soft-light"/>` +
+      `<rect width="${w}" height="${h}" filter="url(#l)" opacity="${cfg.fibers * 0.22}" style="mix-blend-mode:soft-light"/>` +
+      `<rect width="${w}" height="${h}" filter="url(#g)" opacity="${cfg.grain * 0.55}" style="mix-blend-mode:overlay"/>` +
+      '<g fill="none" stroke-width="0.45" stroke-linecap="round">' +
+      fibers.map((f) => `<path d="${f.d}" stroke="${f.dark ? '#3a3326' : '#fffdf6'}" opacity="${f.o}"/>`).join('') +
+      '</g>' +
+      foxing.map((f) => `<circle cx="${f.x}" cy="${f.y}" r="${f.r}" fill="oklch(0.55 0.06 60)" opacity="${f.o}"/>`).join('') +
+      `<rect width="${w}" height="${h}" fill="url(#n)"/>` +
+      `<path d="${d}" fill="none" stroke="oklch(0.32 0.03 70)" stroke-width="10" filter="url(#s)" opacity="${0.08 + cfg.edgeWear * 0.4}"/>` +
+      '</g></svg>'
+    return svgUrl(svg)
+  }, [w, h, d, seed, salt, base, lx, ly, cfg.cockle, cfg.fibers, cfg.grain, cfg.edgeWear, cfg.lightAngle, fibers, foxing])
 
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block', overflow: 'visible' }} aria-hidden="true">
@@ -84,60 +120,10 @@ export function Paper({ w, h, d, cfg, salt, tone = 'outside', alpha = 1, creases
         <clipPath id={`clip${id}`}>
           <path d={d} />
         </clipPath>
-        <filter id={`grain${id}`} filterUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed={turb(seed, salt + 'g')} />
-          <feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" />
-        </filter>
-        <filter id={`laid${id}`} filterUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.42" numOctaves="2" seed={turb(seed, salt + 'l')} />
-          <feColorMatrix type="matrix" values="1.8 0 0 0 -0.4  1.8 0 0 0 -0.4  1.8 0 0 0 -0.4  0 0 0 0 1" />
-        </filter>
-        <filter id={`cockle${id}`} filterUnits="userSpaceOnUse" x="0" y="0" width={w} height={h}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.007" numOctaves="3" seed={turb(seed, salt + 'c')} result="t" />
-          <feDiffuseLighting in="t" surfaceScale={1 + cfg.cockle * 7} diffuseConstant="1" lightingColor="#fff">
-            <feDistantLight azimuth={cfg.lightAngle} elevation="60" />
-          </feDiffuseLighting>
-          <feComponentTransfer>
-            <feFuncR type="linear" slope={slope} intercept={intercept} />
-            <feFuncG type="linear" slope={slope} intercept={intercept} />
-            <feFuncB type="linear" slope={slope} intercept={intercept} />
-          </feComponentTransfer>
-        </filter>
-        <filter id={`soft${id}`} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="3.5" />
-        </filter>
-        <linearGradient
-          id={`light${id}`}
-          gradientUnits="objectBoundingBox"
-          x1={0.5 + lx * 0.5}
-          y1={0.5 + ly * 0.5}
-          x2={0.5 - lx * 0.5}
-          y2={0.5 - ly * 0.5}
-        >
-          <stop offset="0" stopColor="#fff" stopOpacity="0.16" />
-          <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.14" />
-        </linearGradient>
       </defs>
 
-      <g opacity={alpha}>
-        <g clipPath={`url(#clip${id})`}>
-          <rect width={w} height={h} fill={base} />
-          <rect width={w} height={h} filter={`url(#cockle${id})`} opacity={0.25 + cfg.cockle * 0.75} style={{ mixBlendMode: 'soft-light' }} />
-          <rect width={w} height={h} filter={`url(#laid${id})`} opacity={cfg.fibers * 0.22} style={{ mixBlendMode: 'soft-light' }} />
-          <rect width={w} height={h} filter={`url(#grain${id})`} opacity={cfg.grain * 0.55} style={{ mixBlendMode: 'overlay' }} />
-          <g fill="none" strokeWidth="0.45" strokeLinecap="round">
-            {fibers.map((f, i) => (
-              <path key={i} d={f.d} stroke={f.dark ? '#3a3326' : '#fffdf6'} opacity={f.o} />
-            ))}
-          </g>
-          {foxing.map((f, i) => (
-            <circle key={i} cx={f.x} cy={f.y} r={f.r} fill="oklch(0.55 0.06 60)" opacity={f.o} />
-          ))}
-          <rect width={w} height={h} fill={`url(#light${id})`} />
-          <path d={d} fill="none" stroke="oklch(0.32 0.03 70)" strokeWidth="10" filter={`url(#soft${id})`} opacity={0.08 + cfg.edgeWear * 0.4} />
-        </g>
-      </g>
+      {/* The texture is drawn once as a flat image, so moving the sheet never re-runs its filters. */}
+      <image href={body} x={-PAD} y={-PAD} width={w + 2 * PAD} height={h + 2 * PAD} opacity={alpha} preserveAspectRatio="none" />
       <g clipPath={`url(#clip${id})`}>
         {strays.map((c, i) => (
           <Crease key={i} x1={c.x1} y1={c.y1} x2={c.x2} y2={c.y2} strength={c.s * cfg.crease} cfg={cfg} />
