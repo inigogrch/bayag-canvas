@@ -1,0 +1,94 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 440px);
+  gap: var(--space-8);
+  align-items: center;
+  min-height: 100dvh;
+  padding: var(--space-8) var(--space-7);
+}
+
+/* The picks, hung like the wall they came from: on black, each at its own proportions. */
+.wall {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.piece {
+  display: grid;
+  gap: var(--space-2);
+  width: clamp(120px, 18vw, 220px);
+  animation: hang var(--duration-slow) var(--ease-out) both;
+}
+
+.wall[data-count='1'] .piece {
+  width: clamp(200px, 32vw, 380px);
+}
+
+.wall[data-count='2'] .piece {
+  width: clamp(160px, 24vw, 300px);
+}
+
+.piece img {
+  width: 100%;
+  height: auto;
+  max-height: 46vh;
+  object-fit: contain;
+}
+
+.caption {
+  display: grid;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.title {
+  color: var(--text);
+}
+
+.caption > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.caption > .title {
+  -webkit-line-clamp: 3;
+}
+
+@keyframes hang {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece {
+    animation: none;
+  }
+}
+
+.side {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (max-width: 860px) {
+  .page {
+    grid-template-columns: 1fr;
+    gap: var(--space-7);
+    padding: var(--space-7) var(--space-4);
+  }
+  .piece {
+    width: clamp(96px, 28vw, 180px);
+  }
+}
