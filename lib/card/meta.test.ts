@@ -3,7 +3,7 @@ import { sampleCard, sampleCardWithoutReading } from '@/tests/fixtures/card'
 import { encodeCardPayload } from './link'
 import { cardLinkMeta } from './meta'
 
-const fixedTitle = 'A card from Museum Card'
+const fixedTitle = 'A card from Bayag Canvas'
 
 describe('cardLinkMeta', () => {
   it("names the card after its note and who it is for, and describes it with the note's first sentence", () => {

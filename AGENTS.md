@@ -1,4 +1,4 @@
-# Museum Card: guide for agents
+# Bayag Canvas: guide for agents
 
 Read `HANDOVER.md` first. It says what this project is, who owns which folders, and how the engine and the experience connect.
 

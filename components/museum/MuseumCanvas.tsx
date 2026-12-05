@@ -362,7 +362,7 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
       <div className={styles.corners} aria-hidden="true" />
 
       <header className={styles.masthead}>
-        <h1 className={styles.wordmark}>Museum Card</h1>
+        <h1 className={styles.wordmark}>Bayag Canvas</h1>
         <p className={styles.hint}>Pick up to {maxPicks} pieces for someone</p>
       </header>
 

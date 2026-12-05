@@ -3,7 +3,7 @@ import { fontVariables } from '@/styles/fonts'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Museum Card',
+  title: 'Bayag Canvas',
   description: 'Walk an endless museum, pick up to five pieces, and get a card made from them.',
 }
 

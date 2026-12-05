@@ -1,4 +1,4 @@
-# Museum Card
+# Bayag Canvas
 
 Walk an endless museum of public-domain art, pick up to five pieces that resonate with you, and get a personal card made from them: your pieces, a palette taken from them, and a short written reading.
 

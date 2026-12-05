@@ -4,7 +4,7 @@ import { CreateCard, NothingPicked } from '@/containers/CreateCard'
 import { getCatalog } from '@/lib/art/catalog'
 
 export const metadata: Metadata = {
-  title: 'Make your card · Museum Card',
+  title: 'Make your card · Bayag Canvas',
 }
 
 const MAX_PICKS = 5

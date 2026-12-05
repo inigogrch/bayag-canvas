@@ -1,4 +1,4 @@
-# Museum Card: handover
+# Bayag Canvas: handover
 
 For Prayag and Benjamin, and for any agent working with either. It describes the app as it stands on `main`; the last section lists what is still open.
 
