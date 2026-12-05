@@ -4,7 +4,7 @@ Wander an endless museum wall, pick up to five pieces for someone, and send them
 
 **Live:** https://bayag-canvas.vercel.app
 
-![The museum wall: public-domain pieces from the Met on black, three of them picked](docs/wall.jpg)
+![The museum wall: works from the Met and MoMA on black, the museum switch and type filter at the top, three pieces picked](docs/wall.jpg)
 
 ## What it does
 
@@ -13,7 +13,7 @@ Wander an endless museum wall, pick up to five pieces for someone, and send them
 3. **The card.** An envelope opens and deals out a note card and one card for each piece. The note has a name for the selection, a short reading of its taste and art style, the palette taken from the pieces, and the span of years they cover.
 4. **Send it.** Every card has its own link. Whoever opens it sees the same envelope and the same cards.
 
-![An opened card: the note "Silk, Shine and Swirl" beside three museum-label cards](docs/card.jpg)
+![An opened card: the note "Red Sun, Quiet Ground" beside a Mondrian from MoMA and a hanging scroll from the Met](docs/card.jpg)
 
 ## How it works
 
