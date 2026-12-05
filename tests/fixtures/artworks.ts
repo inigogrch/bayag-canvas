@@ -152,6 +152,11 @@ export function sampleArtwork(n: number, overrides: Partial<Artwork> = {}): Artw
   }
 }
 
+// Piece n (from 1) as if it came from MoMA: the same made-up templates under a moma- id.
+export function sampleMomaArtwork(n: number, overrides: Partial<Artwork> = {}): Artwork {
+  return sampleArtwork(n, { id: `moma-${n}`, source: 'moma', culture: null, ...overrides })
+}
+
 export function sampleArtworks(count: number): Artwork[] {
   return Array.from({ length: count }, (_, i) => sampleArtwork(i + 1))
 }

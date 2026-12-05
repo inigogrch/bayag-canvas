@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export type ArtSource = 'met' | 'aic'
+export type ArtSource = 'met' | 'aic' | 'moma'
 
 // What kind of thing a piece is. Every piece has exactly one; there is no "other".
 export type ArtKind = 'painting' | 'sculpture' | 'paper' | 'photograph' | 'object' | 'textile'
@@ -21,11 +21,11 @@ export interface Artwork {
   department: string | null
   kind: ArtKind              // worked out when the catalog is built, from the museum's own fields
   tags: string[]
-  thumb: string              // site-relative local image, 480 px wide, used by the grid and the card, e.g. "/art/met-436535.webp"
-  imageSmall: string         // museum URL, long side about 600 px: a link, never an <img> source
+  thumb: string              // site-relative local image, 480 px wide or narrower when the museum's image is, used by the grid and the card, e.g. "/art/met-436535.webp"
+  imageSmall: string         // museum URL of a web-sized image (the Met's long side is about 600 px, MoMA's at most 1,024 px): a link, never an <img> source
   imageLarge: string         // museum URL, original: a link, never an <img> source
-  imageId: string | null     // AIC IIIF id; null for the Met
-  width: number              // pixel size of imageSmall
+  imageId: string | null     // AIC IIIF id; null for the Met and MoMA
+  width: number              // pixel size of the image the thumbnail was made from; only the ratio is used
   height: number
   colors: string[]           // 3 to 6 dominant colours from the pixels, "#RRGGBB", most prominent first
   museumUrl: string
@@ -37,7 +37,7 @@ export const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Expected a 
 
 const optionalText = z.string().nullable()
 
-export const artSourceSchema: z.ZodType<ArtSource> = z.enum(['met', 'aic'])
+export const artSourceSchema: z.ZodType<ArtSource> = z.enum(['met', 'aic', 'moma'])
 
 export const artKindSchema: z.ZodType<ArtKind> = z.enum(['painting', 'sculpture', 'paper', 'photograph', 'object', 'textile'])
 
