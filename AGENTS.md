@@ -4,14 +4,14 @@ Read `HANDOVER.md` first. It says what this project is, who owns which folders, 
 
 ## Two zones
 
-- **Experience** (Prayag): `components/`, `styles/`, `content/`, `app/dev/`. Presentational components, CSS, motion, copy.
-- **Engine** (Benjamin): `lib/`, `containers/`, `app/api/`, `scripts/`, `data/`, `public/art/`. Data, logic, state, routes.
+- **Experience** (Prayag): `components/`, `styles/`, `content/`, `app/page.tsx`, `app/create/`, `app/dev/`, `containers/MuseumWall.tsx`, `containers/CreateCard.tsx`, `lab/`. The wall, the create page, the envelope and card, CSS, motion, copy.
+- **Engine** (Benjamin): `lib/`, `app/api/`, `app/c/`, `containers/SharedCard.tsx`, `scripts/`, `data/`, `public/art/`. The catalog, the card's data and note, the link, routes.
 
 Work in your own zone. A change the other zone needs is proposed to its owner, not made directly. `lib/contracts/` and component prop types are the shared contract and change only by agreement.
 
 ## Rules that hold everywhere
 
-- Components under `components/` do not fetch, read stores or navigate. They render the props they are given and call the actions they are given.
+- Components under `components/` do not fetch or navigate. They render the props they are given and call the actions they are given; the containers do the rest.
 - No colour or typeface is baked into the card; it reads the CSS variables listed in `HANDOVER.md`.
 - Nothing shown to a person is an internal id or a raw status word.
 - Errors show the real message. A failed call is never hidden behind made-up content.
