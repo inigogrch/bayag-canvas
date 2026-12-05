@@ -1,26 +1,11 @@
-/* The page a card link opens: the card, then the way to make your own. Everything is centred; the card
-   gets room for its open spread (two card widths), the words and the button keep a reading width. */
-.page {
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: var(--space-5);
-  min-height: 100vh;
-  padding: var(--space-7) var(--space-4);
-}
-
-.scene {
-  width: min(808px, 100%);
-}
-
-.actions,
+/* The page a card link opens. The card itself is the designer's card step, which fills the screen on
+   its own; these rules are only for the wait and for a link that cannot be opened: centred, at a
+   reading width. */
 .problem,
 .status {
   width: min(640px, 100%);
-}
-
-.actions {
-  display: grid;
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-4);
 }
 
 .problem {
@@ -40,7 +25,6 @@
 }
 
 .status {
-  margin: 0;
   color: var(--text-dim);
 }
 
