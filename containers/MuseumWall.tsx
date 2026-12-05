@@ -6,10 +6,9 @@ import { MuseumCanvas } from '@/components/museum/MuseumCanvas'
 import { CreateBar } from '@/components/museum/CreateBar'
 import type { Camera, CanvasPiece } from '@/components/museum/canvas'
 import { copy } from '@/content/copy'
+import { CAMERA_KEY, PICKS_KEY } from '@/lib/picks'
 
 export const MAX_PICKS = 5
-const PICKS_KEY = 'museum-card:picks'
-const CAMERA_KEY = 'museum-card:camera'
 
 // Session storage keeps the picks and the place on the wall across the trip to the details page and back.
 function read<T>(key: string, check: (value: unknown) => value is T): T | null {

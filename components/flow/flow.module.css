@@ -117,3 +117,21 @@
 .cardFooter .field {
   width: min(360px, 100%);
 }
+
+/* The card step's share controls: the link field, copy and the share sheet. */
+.share {
+  display: grid;
+  gap: var(--space-2);
+  width: min(420px, 100%);
+}
+
+.share .field {
+  width: 100%;
+}
+
+/* Holds one line of room so a notice does not push the envelope around. */
+.shareNotice {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--text-dim);
+}
