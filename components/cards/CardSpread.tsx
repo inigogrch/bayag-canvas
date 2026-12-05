@@ -135,6 +135,10 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
     return cardCopy.artLabel(artTitle(a), artArtist(a))
   }
 
+  // Whatever moves while the cards are dealt or gathered gets its own layer, drawn once and then only
+  // moved; at rest the layers are dropped so everything is drawn sharp at its final size.
+  const moving = phase === 'dealing' || phase === 'gathering'
+
   const delayOf = (i: number) =>
     phase === 'gathering' ? (ids.length - 1 - i) * cfg.dealStagger * 0.5 : phase === 'spread' ? 0 : cfg.dealDelay + i * cfg.dealStagger
 
@@ -148,7 +152,7 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
       >
         <motion.div
           className={styles.envelope}
-          style={{ left: -ENVELOPE_SIZE.width / 2, top: -ENVELOPE_SIZE.height / 2 }}
+          style={{ left: -ENVELOPE_SIZE.width / 2, top: -ENVELOPE_SIZE.height / 2, willChange: moving ? 'transform' : 'auto' }}
           initial={false}
           animate={showSpread ? { scale: env.scale, y: env.y, opacity: env.opacity } : { scale: 1, y: 0, opacity: 1 }}
           transition={reduced ? { duration: 0 } : { duration: cfg.dealDuration * 1.2, ease: EASE }}
@@ -186,14 +190,17 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
               const from = stack[i]
               const out = phase !== 'gathering'
               const to = out ? p : from
+              // In flight the shadow sits inside the card and is drawn with it once, never per frame; at
+              // rest it goes back on the card itself, where it has always been drawn.
+              const cast = shadow(phase === 'spread' && order.at(-1) === p.id ? 0.6 : 0.25)
               return (
                 <motion.div
                   key={p.id}
-                  className={styles.card}
+                  className={moving ? `${styles.card} ${styles.moving}` : styles.card}
                   tabIndex={phase === 'spread' ? 0 : -1}
                   role="group"
                   aria-label={labelOf(p.id)}
-                  style={{ left: -p.w / 2, top: -p.h / 2, zIndex: zOf(p.id), filter: shadow(phase === 'spread' && order.at(-1) === p.id ? 0.6 : 0.25) }}
+                  style={{ left: -p.w / 2, top: -p.h / 2, zIndex: zOf(p.id), filter: moving ? undefined : cast, willChange: moving ? 'transform' : 'auto' }}
                   initial={{ x: from.x, y: from.y, rotate: from.rot, scale: 1 }}
                   animate={{ x: to.x, y: to.y, rotate: to.rot, scale: !reduced && phase !== 'spread' ? [1, 1.05, 1] : 1 }}
                   transition={
@@ -210,7 +217,7 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
                   onFocus={() => setOrder((o) => [...o.filter((x) => x !== p.id), p.id])}
                   onPointerDown={() => setOrder((o) => [...o.filter((x) => x !== p.id), p.id])}
                 >
-                  {renderFace(p, phase !== 'spread')}
+                  <div style={{ filter: moving ? cast : undefined }}>{renderFace(p, phase !== 'spread')}</div>
                 </motion.div>
               )
             })}
