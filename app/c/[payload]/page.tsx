@@ -4,10 +4,15 @@ import { copy } from '@/content/copy'
 import { SharedCard } from '@/containers/SharedCard'
 import styles from '@/containers/SharedCard.module.css'
 import { getCatalog } from '@/lib/art/catalog'
+import { cardLinkMeta } from '@/lib/card/meta'
 import { openCardLink } from '@/lib/card/open'
 
-export const metadata: Metadata = {
-  title: 'A card from Museum Card',
+// A pasted link is named after the card it carries. The payload is request data, so this metadata
+// streams with the card below rather than joining the static shell.
+export async function generateMetadata({ params }: PageProps<'/c/[payload]'>): Promise<Metadata> {
+  const { payload } = await params
+  const { title, description } = cardLinkMeta(payload)
+  return { title, description, openGraph: { title, description } }
 }
 
 // A card opened from its link. The payload is only known at request time, so it is read inside the

@@ -12,6 +12,10 @@ export const copy = {
     noNote: 'This card was sent before its note was written.',
     cannotOpen: 'This card cannot be opened',
     toMuseum: 'Go to the museum',
+    /** What a pasted card link shows in a chat or a search result. */
+    linkTitle: 'A card from Museum Card',
+    linkTitleFor: (title: string, to: string | null) => (to ? `${title}, for ${to}` : title),
+    linkDescription: 'Someone picked pieces from the museum and made you a card. Open it to see what they chose.',
   },
   share: {
     linkLabel: 'Link to this card',
