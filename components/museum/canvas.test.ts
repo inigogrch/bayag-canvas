@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cell, fitInTile, visibleCells, wallLayout, zoomAt } from './canvas'
+import { cell, fitInTile, touchMinScale, visibleCells, wallLayout, zoomAt } from './canvas'
 import { museumConfig } from './museum.config'
 
 describe('wallLayout', () => {
@@ -43,6 +43,38 @@ describe('zoomAt', () => {
   it('stays within the zoom limits', () => {
     expect(zoomAt({ x: 0, y: 0, scale: 1 }, 100, 0, 0).scale).toBe(museumConfig.zoom.max)
     expect(zoomAt({ x: 0, y: 0, scale: 1 }, 0.001, 0, 0).scale).toBe(museumConfig.zoom.min)
+  })
+
+  it('stops zooming out at the limit a screen gives it', () => {
+    expect(zoomAt({ x: 0, y: 0, scale: 1 }, 0.001, 0, 0, 0.5).scale).toBe(0.5)
+  })
+})
+
+describe('touchMinScale', () => {
+  // The device pixels the wall covers when it is drawn for a view at a scale, wherever the camera stands.
+  const drawnPixels = (scale: number, width: number, height: number, pixelRatio: number) =>
+    Math.max(
+      ...[[0, 0], [-13, -7], [-295, -353]].map(([x, y]) => {
+        const range = visibleCells({ x, y, scale }, width, height)
+        return (range.col1 - range.col0 + 1) * cell.width * (range.row1 - range.row0 + 1) * cell.height * pixelRatio * pixelRatio
+      }),
+    )
+
+  it('stops a phone zooming out before the drawn wall outgrows the budget', () => {
+    const scale = touchMinScale(390, 844, 3)
+    expect(scale).toBeGreaterThan(museumConfig.zoom.min)
+    expect(scale).toBeLessThan(museumConfig.zoom.initial)
+    expect(drawnPixels(scale, 390, 844, 3)).toBeLessThanOrEqual(museumConfig.zoom.touchPixelBudget)
+    // Fully zoomed out, the same phone would draw several times the budget.
+    expect(drawnPixels(museumConfig.zoom.min, 390, 844, 3)).toBeGreaterThan(museumConfig.zoom.touchPixelBudget * 2)
+  })
+
+  it("keeps the wall's own limit when the screen can afford it", () => {
+    expect(touchMinScale(390, 844, 3, Infinity)).toBe(museumConfig.zoom.min)
+  })
+
+  it('never asks for a closer view than the one the wall opens on', () => {
+    expect(touchMinScale(2000, 2000, 4, 1)).toBe(museumConfig.zoom.initial)
   })
 })
 

@@ -22,8 +22,25 @@ export const cell = {
   height: museumConfig.tile.height + museumConfig.tile.gap,
 }
 
-export function clampScale(scale: number): number {
-  return Math.min(museumConfig.zoom.max, Math.max(museumConfig.zoom.min, scale))
+export function clampScale(scale: number, min: number = museumConfig.zoom.min): number {
+  return Math.min(museumConfig.zoom.max, Math.max(min, scale))
+}
+
+// The furthest a touch screen may zoom out. A phone's browser draws the whole wall layer at the
+// screen's full pixel density however small the zoom makes it, and keeps every piece on it decoded,
+// so far out it holds over a gigabyte and the browser reloads the page. This is the smallest scale
+// at which the drawn wall stays within `budget` device pixels: never further out than the wall's own
+// limit, never closer than where the wall opens.
+export function touchMinScale(viewWidth: number, viewHeight: number, pixelRatio: number, budget: number = museumConfig.zoom.touchPixelBudget): number {
+  const { min, initial } = museumConfig.zoom
+  for (let step = Math.round(min * 100); step < Math.round(initial * 100); step++) {
+    const scale = step / 100
+    // The most cells visibleCells can ask for at this scale, spare ones included.
+    const cols = Math.ceil(viewWidth / (scale * cell.width)) + 4
+    const rows = Math.ceil(viewHeight / (scale * cell.height)) + 4
+    if (cols * cell.width * rows * cell.height * pixelRatio * pixelRatio <= budget) return scale
+  }
+  return initial
 }
 
 const mod = (n: number, m: number) => ((n % m) + m) % m
@@ -93,9 +110,10 @@ export function sameRange(a: CellRange, b: CellRange): boolean {
   return a.col0 === b.col0 && a.col1 === b.col1 && a.row0 === b.row0 && a.row1 === b.row1
 }
 
-// Zooms to `scale` while keeping the world point under (px, py) where it is on screen.
-export function zoomAt(camera: Camera, scale: number, px: number, py: number): Camera {
-  const next = clampScale(scale)
+// Zooms to `scale` while keeping the world point under (px, py) where it is on screen. `min` is how
+// far out this screen may go, when that is less far than the wall's own limit.
+export function zoomAt(camera: Camera, scale: number, px: number, py: number, min?: number): Camera {
+  const next = clampScale(scale, min)
   const ratio = next / camera.scale
   return { scale: next, x: px - (px - camera.x) * ratio, y: py - (py - camera.y) * ratio }
 }

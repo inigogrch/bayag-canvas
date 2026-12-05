@@ -2,7 +2,7 @@
 
 import { memo, useCallback, type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { cell, clampScale, fitInTile, sameRange, visibleCells, wallLayout, zoomAt, type Camera, type CanvasPiece, type CellRange } from './canvas'
+import { cell, clampScale, fitInTile, sameRange, touchMinScale, visibleCells, wallLayout, zoomAt, type Camera, type CanvasPiece, type CellRange } from './canvas'
 import { museumConfig, type Vignette } from './museum.config'
 import styles from './canvas.module.css'
 
@@ -37,6 +37,8 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
   const viewportRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
   const camera = useRef<Camera>(initialCamera ?? { x: 0, y: 0, scale: museumConfig.zoom.initial })
+  // How far out this screen may zoom. A touch screen stops sooner than the wall's own limit (see touchMinScale).
+  const minScale = useRef(museumConfig.zoom.min)
   const [range, setRange] = useState<CellRange | null>(null)
   const [zoomLabel, setZoomLabel] = useState(() => Math.round((initialCamera?.scale ?? museumConfig.zoom.initial) * 100))
   const [hovered, setHovered] = useState<CanvasPiece | null>(null)
@@ -108,6 +110,18 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
     [apply, reduceMotion, schedule, stopGlide],
   )
 
+  // Sets how far out this screen may zoom, and brings a camera that is further out (a saved one, or
+  // one from before the screen turned) back within it, around the middle of the screen.
+  const fitZoomLimit = useCallback(() => {
+    const view = viewportRef.current
+    if (!view) return
+    const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false
+    minScale.current = touch ? touchMinScale(view.clientWidth, view.clientHeight, window.devicePixelRatio || 1) : museumConfig.zoom.min
+    if (camera.current.scale < minScale.current) {
+      camera.current = zoomAt(camera.current, minScale.current, view.clientWidth / 2, view.clientHeight / 2, minScale.current)
+    }
+  }, [])
+
   // First placement: centre the world origin unless a saved camera came in.
   useLayoutEffect(() => {
     const view = viewportRef.current
@@ -116,8 +130,12 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
       const scale = camera.current.scale
       camera.current = { scale, x: view.clientWidth / 2 - (cell.width * scale) / 2, y: view.clientHeight / 2 - (cell.height * scale) / 2 }
     }
+    fitZoomLimit()
     apply()
-    const observer = new ResizeObserver(() => schedule())
+    const observer = new ResizeObserver(() => {
+      fitZoomLimit()
+      schedule()
+    })
     observer.observe(view)
     return () => {
       observer.disconnect()
@@ -140,7 +158,7 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
       const rect = view.getBoundingClientRect()
       if (event.ctrlKey || event.metaKey) {
         const factor = Math.exp(-event.deltaY * unit * 0.01)
-        camera.current = zoomAt(camera.current, camera.current.scale * factor, event.clientX - rect.left, event.clientY - rect.top)
+        camera.current = zoomAt(camera.current, camera.current.scale * factor, event.clientX - rect.left, event.clientY - rect.top, minScale.current)
       } else {
         const speed = museumConfig.wheel.speed
         camera.current = { ...camera.current, x: camera.current.x - event.deltaX * unit * speed, y: camera.current.y - event.deltaY * unit * speed }
@@ -156,7 +174,7 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
       event.preventDefault()
       const e = event as Event & { scale: number; clientX: number; clientY: number }
       const rect = view.getBoundingClientRect()
-      camera.current = zoomAt(camera.current, gestureStart * e.scale, e.clientX - rect.left, e.clientY - rect.top)
+      camera.current = zoomAt(camera.current, gestureStart * e.scale, e.clientX - rect.left, e.clientY - rect.top, minScale.current)
       schedule()
     }
     view.addEventListener('wheel', onWheel, { passive: false })
@@ -206,7 +224,7 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
       const midAfter = { x: (event.clientX + other.x) / 2, y: (event.clientY + other.y) / 2 }
       const dist = Math.hypot(event.clientX - other.x, event.clientY - other.y)
       const rect = view.getBoundingClientRect()
-      const zoomed = zoomAt(camera.current, camera.current.scale * (dist / (d.pinchDist || dist)), midAfter.x - rect.left, midAfter.y - rect.top)
+      const zoomed = zoomAt(camera.current, camera.current.scale * (dist / (d.pinchDist || dist)), midAfter.x - rect.left, midAfter.y - rect.top, minScale.current)
       camera.current = { ...zoomed, x: zoomed.x + midAfter.x - midBefore.x, y: zoomed.y + midAfter.y - midBefore.y }
       d.pinchDist = dist
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -272,7 +290,7 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
     (factor: number) => {
       const view = viewportRef.current
       if (!view) return
-      animateTo(zoomAt(camera.current, clampScale(camera.current.scale * factor), view.clientWidth / 2, view.clientHeight / 2))
+      animateTo(zoomAt(camera.current, clampScale(camera.current.scale * factor, minScale.current), view.clientWidth / 2, view.clientHeight / 2, minScale.current))
     },
     [animateTo],
   )

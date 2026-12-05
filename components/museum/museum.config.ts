@@ -3,7 +3,9 @@ export const museumConfig = {
   drag: { friction: 0.94 },
   wheel: { speed: 1 },
   // How far the canvas zooms out (many pieces at once) and in (one piece large). 1 is the tile's own size.
-  zoom: { min: 0.18, max: 2.4, initial: 0.72, step: 1.4 },
+  // touchPixelBudget caps how far a phone or tablet zooms out: the most device pixels the drawn wall
+  // may cover there (about 0.44 on a 390 px phone). Lower it if phones still reload the page; desktops ignore it.
+  zoom: { min: 0.18, max: 2.4, initial: 0.72, step: 1.4, touchPixelBudget: 68_000_000 },
   // How the wall dissolves into black at the edges of the screen.
   vignette: {
     on: true,
