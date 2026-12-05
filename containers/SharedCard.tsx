@@ -9,6 +9,7 @@ import type { FlowActions, FlowView, FoldState, ReadingStatus } from '@/lib/cont
 import type { TasteCard } from '@/lib/contracts/taste-card'
 import type { OpenedCard } from '@/lib/card/open'
 import { postReading } from '@/lib/flow/requests'
+import { forgetPicks } from '@/lib/picks'
 import styles from './SharedCard.module.css'
 
 const noSubscription = () => () => {}
@@ -43,6 +44,12 @@ function OpenCard({ card: linked }: { card: TasteCard }) {
   }
 
   const toMuseum = () => router.push('/')
+  // Starting over clears the wall's picks; going back to the museum keeps them. The app can keep a wall it
+  // already showed alive in memory, picks and all, so starting over loads the wall afresh instead.
+  const startOver = () => {
+    forgetPicks()
+    window.location.assign('/')
+  }
   // Only the card step's actions can be reached here; the rest belong to steps this page never shows.
   const actions: FlowActions = {
     removePick: nothing,
@@ -59,7 +66,7 @@ function OpenCard({ card: linked }: { card: TasteCard }) {
     closeCard: () => setFold('closed'),
     flipCard: () => setFold((current) => (current === 'open' ? 'back' : 'open')),
     backToMuseum: toMuseum,
-    startOver: toMuseum,
+    startOver,
   }
 
   const view: FlowView = {

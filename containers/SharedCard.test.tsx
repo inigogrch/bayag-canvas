@@ -8,6 +8,13 @@ import { SharedCard } from './SharedCard'
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 
+// Start over loads the wall afresh; the test records that load instead of making it.
+function stubFullLoad() {
+  const assign = vi.fn()
+  vi.stubGlobal('location', { href: window.location.href, assign })
+  return assign
+}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -37,13 +44,33 @@ describe('SharedCard', () => {
 
   it("holds this page's own address in the link field, and both buttons go to the museum", async () => {
     const user = userEvent.setup()
+    const assign = stubFullLoad()
     render(<SharedCard opened={{ ok: true, card: sampleCard() }} />)
 
     expect(screen.getByRole('textbox', { name: 'Link to this card' })).toHaveValue(window.location.href)
 
     await user.click(screen.getByRole('button', { name: 'Back to the museum' }))
+    expect(push.mock.calls).toEqual([['/']])
     await user.click(screen.getByRole('button', { name: 'Start over' }))
-    expect(push.mock.calls).toEqual([['/'], ['/']])
+    expect(assign.mock.calls).toEqual([['/']])
+    expect(push.mock.calls).toEqual([['/']])
+  })
+
+  it('forgets the picks on the wall when starting over, and keeps them when going back to the museum', async () => {
+    const user = userEvent.setup()
+    const assign = stubFullLoad()
+    const picks = JSON.stringify(['met-1', 'met-2'])
+    sessionStorage.setItem('museum-card:picks', picks)
+    render(<SharedCard opened={{ ok: true, card: sampleCard() }} />)
+
+    await user.click(screen.getByRole('button', { name: 'Back to the museum' }))
+    expect(sessionStorage.getItem('museum-card:picks')).toBe(picks)
+
+    await user.click(screen.getByRole('button', { name: 'Start over' }))
+    expect(sessionStorage.getItem('museum-card:picks')).toBeNull()
+    // A full load, so a wall the app kept in memory cannot bring the old picks back.
+    expect(assign.mock.calls).toEqual([['/']])
+    expect(push.mock.calls).toEqual([['/']])
   })
 
   it('renders text from a link as text, never as markup', async () => {
