@@ -1,6 +1,7 @@
 import {
   Atkinson_Hyperlegible,
   Cormorant_Garamond,
+  EB_Garamond,
   Fraunces,
   Geist,
   IBM_Plex_Sans,
@@ -34,12 +35,14 @@ const playfairDisplay = Playfair_Display({ subsets: ['latin'], variable: '--font
 const cormorantGaramond = Cormorant_Garamond({ subsets: ['latin'], variable: '--font-cormorant-garamond', preload: false, display: 'swap' })
 const karla = Karla({ subsets: ['latin'], variable: '--font-karla', preload: false, display: 'swap' })
 const libreBaskerville = Libre_Baskerville({ subsets: ['latin'], variable: '--font-libre-baskerville', preload: false, display: 'swap' })
+// The envelope's print, not one of the card's pairings.
+const ebGaramond = EB_Garamond({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-eb-garamond', preload: false, display: 'swap' })
 const libreFranklin = Libre_Franklin({ subsets: ['latin'], variable: '--font-libre-franklin', preload: false, display: 'swap' })
 
 // Class names to put on <html> so every font variable is defined.
 export const fontVariables = [
   shipporiMincho, ibmPlexSans, zenOldMincho, notoSans, newsreader, sourceSans3, fraunces,
   atkinsonHyperlegible, instrumentSerif, geist, playfairDisplay, cormorantGaramond, karla,
-  libreBaskerville, libreFranklin,
+  libreBaskerville, libreFranklin, ebGaramond,
 ].map((font) => font.variable).join(' ')
 

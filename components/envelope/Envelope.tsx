@@ -1,0 +1,323 @@
+'use client'
+
+import { motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { envelopeCopy } from '@/content/envelope-copy'
+import { ENVELOPE_FONT, envelopeConfig, LAB_CARD_WIDTH, lightVec, printInk, type EnvelopeConfig } from './envelope.config'
+import { flipX, flipY, toD, wobblePoints, type Pt } from './geometry'
+import { InkFilter, Inked, SealMarks } from './ink'
+import { Crease, Paper, useSvgId } from './paper'
+import { rng } from './random'
+import { EASE_IN_OUT, useRunner } from './runner'
+import styles from './envelope.module.css'
+
+/** The card slot inside the folder, in px. The card is laid out at this size. */
+export const CARD_WIDTH = 300
+export const CARD_HEIGHT = 400
+
+const K = CARD_WIDTH / LAB_CARD_WIDTH
+const BW = CARD_WIDTH + 12 * K
+const BH = CARD_HEIGHT + 12 * K
+const FS = Math.round(BW * 0.58)
+const FT = Math.round(BH * 0.55)
+const MARGIN = 24
+
+/** The space the envelope needs once all four flaps lie open. */
+export const ENVELOPE_SIZE = { width: BW + 2 * FS + MARGIN * 2, height: BH + 2 * FT + MARGIN * 2 }
+
+type Key = 'left' | 'right' | 'bottom' | 'top'
+interface FlapDef {
+  key: Key
+  axis: 'X' | 'Y'
+  closed: number
+  z: number
+  box: { left: number; top: number; w: number; h: number }
+  origin: { originX?: number; originY?: number }
+}
+
+const FLAPS: FlapDef[] = [
+  { key: 'left', axis: 'Y', closed: 180, z: 11, box: { left: -FS, top: 0, w: FS, h: BH }, origin: { originX: 1 } },
+  { key: 'right', axis: 'Y', closed: -180, z: 12, box: { left: BW, top: 0, w: FS, h: BH }, origin: { originX: 0 } },
+  { key: 'bottom', axis: 'X', closed: 180, z: 13, box: { left: 0, top: BH, w: BW, h: FT }, origin: { originY: 0 } },
+  { key: 'top', axis: 'X', closed: -180, z: 14, box: { left: 0, top: -FT, w: BW, h: FT }, origin: { originY: 1 } },
+]
+const OPEN_ORDER: Key[] = ['top', 'bottom', 'right', 'left']
+const closedAngle = (k: Key) => FLAPS.find((f) => f.key === k)!.closed
+
+const face: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  backfaceVisibility: 'hidden',
+  WebkitBackfaceVisibility: 'hidden',
+}
+
+export interface EnvelopeProps {
+  /** Closed: the card is sealed inside. Open: the four flaps lie flat around it. */
+  open: boolean
+  onOpen(): void
+  to: string | null
+  from: string | null
+  /** Titles of the chosen pieces, in pick order. */
+  titles: (string | null)[]
+  /** The card, laid out at CARD_WIDTH × CARD_HEIGHT. */
+  children: ReactNode
+}
+
+/**
+ * A four-flap folder of laid paper, sealed with an inked stamp. Clicking the closed envelope
+ * asks to open it; the flaps then open in turn (top, bottom, right, left) to show the card.
+ * With reduced motion it crossfades between closed and open instead.
+ */
+export function Envelope({ open, onOpen, to, from, titles, children }: EnvelopeProps) {
+  const cfg: EnvelopeConfig = envelopeConfig
+  const [lx, ly] = lightVec(cfg)
+  const printId = useSvgId()
+  const reduced = useReducedMotion() ?? false
+
+  const geo = useMemo(() => {
+    const wob = 0.35 + cfg.edgeWear * 1.3
+    const r = (cfg.cornerRadius * 1.6 + 6) * K
+    const sheet = (pts: Pt[], salt: string, radius = r) =>
+      wobblePoints(pts, { radius, wobble: wob, nicks: cfg.edgeWear, rand: rng(cfg.seed, salt) })
+    const leftRaw: Pt[] = [[FS, 0], [FS * 0.36, BH * 0.07], [0, BH * 0.25], [0, BH * 0.75], [FS * 0.36, BH * 0.93], [FS, BH]]
+    const topRaw: Pt[] = [[0, FT], [BW * 0.13, 0], [BW * 0.87, 0], [BW, FT]]
+    const pts: Record<Key, Pt[]> = {
+      left: sheet(leftRaw, 'fl'),
+      right: sheet(flipX(leftRaw, FS), 'fr'),
+      top: sheet(topRaw, 'ft'),
+      bottom: sheet(flipY(topRaw, FT), 'fb'),
+    }
+    const flaps = {} as Record<Key, { front: string; back: string }>
+    for (const f of FLAPS) {
+      const p = pts[f.key]
+      flaps[f.key] = { front: toD(p), back: toD(f.axis === 'X' ? flipY(p, FT) : flipX(p, FS)) }
+    }
+    const base = toD(sheet([[0, 0], [BW, 0], [BW, BH], [0, BH]], 'base', 3 * K))
+    return { flaps, base }
+  }, [cfg.seed, cfg.edgeWear, cfg.cornerRadius])
+
+  const angles: Record<Key, MotionValue<number>> = {
+    left: useMotionValue(open ? 0 : 180),
+    right: useMotionValue(open ? 0 : -180),
+    bottom: useMotionValue(open ? 0 : 180),
+    top: useMotionValue(open ? 0 : -180),
+  }
+  const press = useMotionValue(1)
+  const fade = useMotionValue(1)
+  const cardScale = useMotionValue(open ? 1.03 : 1)
+  const start = useRunner()
+  const shown = useRef(open)
+
+  useEffect(() => {
+    // Run only when `open` changes, not on mount: a card restored after a refresh appears as it was.
+    if (shown.current === open) return
+    shown.current = open
+    const { alive, go } = start()
+    const d = cfg.duration
+    const spring = { type: 'spring' as const, duration: d, bounce: cfg.bounce }
+    const run = async () => {
+      if (reduced) {
+        await go(fade, 0, { duration: 0.18 })
+        if (!alive()) return
+        OPEN_ORDER.forEach((k) => angles[k].set(open ? 0 : closedAngle(k)))
+        cardScale.set(open ? 1.03 : 1)
+        await go(fade, 1, { duration: 0.3 })
+        return
+      }
+      if (open) {
+        await go(press, [1, 0.985, 1], { duration: 0.32, ease: EASE_IN_OUT })
+        if (!alive()) return
+        await Promise.all(OPEN_ORDER.map((k, i) => go(angles[k], 0, { ...spring, delay: i * (d * 0.4 + cfg.stagger) })))
+        if (!alive()) return
+        await go(cardScale, 1.03, { duration: d * 0.7, ease: EASE_IN_OUT, delay: cfg.stagger })
+      } else {
+        await go(cardScale, 1, { duration: d * 0.4, ease: EASE_IN_OUT })
+        if (!alive()) return
+        await Promise.all(
+          [...OPEN_ORDER].reverse().map((k, i) => go(angles[k], closedAngle(k), { duration: d * 0.6, ease: EASE_IN_OUT, delay: i * d * 0.28 })),
+        )
+      }
+    }
+    run()
+    // Motion values are stable; only `open` starts a sequence.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  const blur = (6 + cfg.shadowSoft * 30) * K
+  const dist = (6 + cfg.shadowSoft * 14) * K
+  const flapShadow = `drop-shadow(${px(-lx * 1.5 * K)} ${px(-ly * 1.5 * K)} ${px((1 + cfg.shadowSoft * 3) * K)} rgba(0,0,0,0.35))`
+  const sealX = BW / 2 + cfg.stampX * BW
+  const sealY = FT - 6 * K + cfg.stampY * BH
+  const sealSize = cfg.stampSize * K
+
+  const fromLine = envelopeCopy.fromLine(from)
+  const forLine = envelopeCopy.forLine(to)
+  const aboutLines = wrap(envelopeCopy.about(titles.length, to), 24)
+  const t = (px: number) => px * K
+
+  const inside: Record<Key, ReactNode> = {
+    top: (
+      <>
+        <text x={BW / 2} y={FT * 0.46} textAnchor="middle" fontFamily={ENVELOPE_FONT} fontStyle="italic" fontSize={fit(forLine, t(17), BW * 0.62)} fill={printInk}>
+          {forLine}
+        </text>
+        <text x={BW / 2} y={FT * 0.62} textAnchor="middle" fontFamily={ENVELOPE_FONT} fontSize={t(8)} letterSpacing={t(1.6)} fill={printInk}>
+          {envelopeCopy.kicker}
+        </text>
+      </>
+    ),
+    bottom: fromLine ? (
+      <text x={BW / 2} y={FT * 0.5} textAnchor="middle" fontFamily={ENVELOPE_FONT} fontStyle="italic" fontSize={fit(fromLine, t(15), BW * 0.6)} fill={printInk}>
+        {fromLine}
+      </text>
+    ) : null,
+    left: (
+      <text fontFamily={ENVELOPE_FONT} fontSize={t(9)} fill={printInk}>
+        {aboutLines.map((l, i) => (
+          <tspan key={i} x={FS * 0.22} y={BH / 2 - t(6.25) * aboutLines.length + i * t(12.5)}>
+            {l}
+          </tspan>
+        ))}
+      </text>
+    ),
+    right: (
+      <text fontFamily={ENVELOPE_FONT} fontSize={t(9)} fill={printInk}>
+        <tspan x={t(22)} y={BH / 2 - t(40)} fontSize={t(7.5)} letterSpacing={t(1.4)}>
+          {envelopeCopy.worksHeading}
+        </tspan>
+        {titles.map((title, i) => (
+          <tspan key={i} x={t(22)} y={BH / 2 - t(20) + i * t(13)}>
+            {ROMAN[i]}. {clip(title ?? envelopeCopy.untitled, 26)}
+          </tspan>
+        ))}
+      </text>
+    ),
+  }
+
+  return (
+    <div className={styles.root} style={{ width: ENVELOPE_SIZE.width, height: ENVELOPE_SIZE.height }}>
+      <motion.div className={styles.folder} style={{ width: BW, height: BH, scale: press, opacity: fade }}>
+        <div
+          className={styles.tableShadow}
+          style={{ boxShadow: `${px(-lx * dist)} ${px(-ly * dist)} ${px(blur)} rgba(0,0,0,0.75), 0 1px 2px rgba(0,0,0,0.6)` }}
+        />
+        <div className={styles.layer} style={{ zIndex: 2 }}>
+          <Paper w={BW} h={BH} d={geo.base} cfg={cfg} salt="base" tone="inside" />
+        </div>
+        <motion.div
+          className={styles.cardSlot}
+          inert={!open}
+          style={{
+            left: (BW - CARD_WIDTH) / 2,
+            top: (BH - CARD_HEIGHT) / 2,
+            width: CARD_WIDTH,
+            height: CARD_HEIGHT,
+            scale: cardScale,
+            filter: `drop-shadow(${px(-lx * 2 * K)} ${px(-ly * 3 * K)} ${px((4 + cfg.shadowSoft * 8) * K)} rgba(0,0,0,0.4))`,
+          }}
+        >
+          {children}
+        </motion.div>
+
+        {FLAPS.map((f) => (
+          <Flap key={f.key} def={f} angle={angles[f.key]}>
+            {(shade) => (
+              <>
+                <div style={{ ...face, filter: flapShadow }}>
+                  <Paper w={f.box.w} h={f.box.h} d={geo.flaps[f.key].front} cfg={cfg} salt={`in${f.key}`} tone="inside">
+                    <HingeCrease def={f} cfg={cfg} side="front" />
+                    <defs>
+                      <InkFilter id={`print${printId}${f.key}`} seed={cfg.seed} salt={`print${f.key}`} spread={0.1} breakup={0.1} />
+                    </defs>
+                    <Inked filterId={`print${printId}${f.key}`} opacity={0.85}>
+                      {inside[f.key]}
+                    </Inked>
+                    <motion.path d={geo.flaps[f.key].front} fill="#000" style={{ opacity: shade }} />
+                  </Paper>
+                </div>
+                <div style={{ ...face, filter: flapShadow, transform: f.axis === 'X' ? 'rotateX(180deg)' : 'rotateY(180deg)' }}>
+                  <Paper w={f.box.w} h={f.box.h} d={geo.flaps[f.key].back} cfg={cfg} salt={`out${f.key}`} tone="outside" creases={f.key === 'top'}>
+                    <HingeCrease def={f} cfg={cfg} side="back" />
+                    {f.key === 'top' && <SealMarks cfg={cfg} x={sealX} y={sealY} size={sealSize} ring={envelopeCopy.sealRing} />}
+                    {f.key === 'bottom' && (
+                      <g transform={`translate(0 ${-(BH - FT)})`}>
+                        <SealMarks cfg={cfg} x={sealX} y={sealY} size={sealSize} ring={envelopeCopy.sealRing} excludeD={geo.flaps.top.back} />
+                      </g>
+                    )}
+                    <motion.path d={geo.flaps[f.key].back} fill="#000" style={{ opacity: shade }} />
+                  </Paper>
+                </div>
+              </>
+            )}
+          </Flap>
+        ))}
+
+        {!open && <button type="button" className={styles.openButton} aria-label={envelopeCopy.openLabel(to)} onClick={onOpen} />}
+      </motion.div>
+    </div>
+  )
+}
+
+function Flap({ def, angle, children }: { def: FlapDef; angle: MotionValue<number>; children: (shade: MotionValue<number>) => ReactNode }) {
+  // Closed flaps stack above the card; once nearly flat they drop beneath it.
+  const z = useTransform(angle, (a) => (Math.abs(a) > 25 ? def.z : 1))
+  const shade = useTransform(angle, (a) => 0.3 * Math.abs(Math.sin((a * Math.PI) / 180)))
+  return (
+    <motion.div
+      className={styles.flap}
+      style={{
+        left: def.box.left,
+        top: def.box.top,
+        width: def.box.w,
+        height: def.box.h,
+        transformPerspective: 1600 * K,
+        zIndex: z,
+        ...def.origin,
+        ...(def.axis === 'X' ? { rotateX: angle } : { rotateY: angle }),
+      }}
+    >
+      {children(shade)}
+    </motion.div>
+  )
+}
+
+/** The fold line along each flap's hinge. */
+function HingeCrease({ def, cfg, side }: { def: FlapDef; cfg: EnvelopeConfig; side: 'front' | 'back' }) {
+  const { w, h } = def.box
+  const opposite: Record<string, string> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' }
+  const hinge = opposite[def.key]
+  const edge = side === 'front' ? hinge : opposite[hinge]
+  const i = 1.2
+  if (edge === 'right') return <Crease x1={w - i} y1={0} x2={w - i} y2={h} strength={cfg.crease} cfg={cfg} />
+  if (edge === 'left') return <Crease x1={i} y1={0} x2={i} y2={h} strength={cfg.crease} cfg={cfg} />
+  if (edge === 'bottom') return <Crease x1={0} y1={h - i} x2={w} y2={h - i} strength={cfg.crease} cfg={cfg} />
+  return <Crease x1={0} y1={i} x2={w} y2={i} strength={cfg.crease} cfg={cfg} />
+}
+
+const px = (n: number) => `${n.toFixed(2)}px`
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V']
+
+function clip(text: string, max: number) {
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
+}
+
+/** Shrinks a line's font size until it fits the width (serif caps average about half an em). */
+function fit(text: string, size: number, width: number) {
+  return Math.min(size, width / (text.length * 0.48))
+}
+
+function wrap(text: string, max: number) {
+  const lines: string[] = []
+  let line = ''
+  for (const word of text.split(' ')) {
+    if (line && (line + ' ' + word).length > max) {
+      lines.push(line)
+      line = word
+    } else {
+      line = line ? `${line} ${word}` : word
+    }
+  }
+  if (line) lines.push(line)
+  return lines
+}

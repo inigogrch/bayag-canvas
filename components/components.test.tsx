@@ -12,6 +12,7 @@ import { CardDetails } from './flow/CardDetails'
 import { MakingMoment } from './flow/MakingMoment'
 import { FlowStage } from './flow/FlowStage'
 import { CardScene } from './card/CardScene'
+import { Envelope } from './envelope/Envelope'
 
 afterEach(cleanup)
 
@@ -161,5 +162,41 @@ describe('FlowStage', () => {
     const shareUrl = 'http://localhost/c/abc'
     render(<FlowStage view={{ ...view, step: 'card', card: sampleCard(), shareUrl }} museum={<div>the grid</div>} />)
     expect(screen.getByLabelText(/link to this card/i)).toHaveValue(shareUrl)
+  })
+})
+
+describe('Envelope', () => {
+  it('opens from a labelled button and keeps the card unreachable until then', () => {
+    const onOpen = vi.fn()
+    const { container, rerender } = render(
+      <Envelope open={false} onOpen={onOpen} to="Ada" from="Sam" titles={['Harbour at first light', null]}>
+        <button type="button">inside the card</button>
+      </Envelope>,
+    )
+    expect(container.querySelector('[inert]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Open the envelope for Ada' }))
+    expect(onOpen).toHaveBeenCalledOnce()
+    expect(container.textContent).toContain('For Ada')
+    expect(container.textContent).toContain('from Sam')
+    expect(container.textContent).toContain('II. Untitled')
+
+    rerender(
+      <Envelope open onOpen={onOpen} to="Ada" from="Sam" titles={['Harbour at first light']}>
+        <button type="button">inside the card</button>
+      </Envelope>,
+    )
+    expect(screen.queryByRole('button', { name: /open the envelope/i })).toBeNull()
+    expect(container.querySelector('[inert]')).toBeNull()
+  })
+
+  it('prints no sender line when there is no name', () => {
+    const { container } = render(
+      <Envelope open={false} onOpen={noop} to={null} from={null} titles={[]}>
+        <div />
+      </Envelope>,
+    )
+    expect(screen.getByRole('button', { name: 'Open the envelope' })).toBeTruthy()
+    expect(container.textContent).toContain('For you')
+    expect(container.textContent).not.toContain('from ')
   })
 })

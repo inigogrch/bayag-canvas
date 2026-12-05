@@ -12,6 +12,8 @@ import { CardDetails } from '@/components/flow/CardDetails'
 import { MakingMoment } from '@/components/flow/MakingMoment'
 import { FlowStage } from '@/components/flow/FlowStage'
 import { CardScene } from '@/components/card/CardScene'
+import { Envelope, ENVELOPE_SIZE } from '@/components/envelope/Envelope'
+import { FitToSpace } from '@/components/envelope/FitToSpace'
 import { copy } from '@/content/copy'
 import { artworks } from '@/tests/fixtures/artworks'
 import { sampleCard, sampleCardWithoutReading } from '@/tests/fixtures/card'
@@ -98,6 +100,10 @@ export function Bench() {
   // Card scene
   const [fold, setFold] = useState<FoldState>('closed')
   const [reading, setReading] = useState<ReadingChoice>('ready')
+
+  // Envelope
+  const [envelopeOpen, setEnvelopeOpen] = useState(false)
+  const [envelopeNames, setEnvelopeNames] = useState<'both' | 'none'>('both')
 
   // Flow stage
   const [step, setStep] = useState<FlowStep>('museum')
@@ -284,6 +290,46 @@ export function Bench() {
             onFlip={() => setFold((f) => (f === 'open' ? 'back' : 'open'))}
             onRetryReading={() => setReading('ready')}
           />
+        </div>
+      </Section>
+
+      <Section title="Envelope">
+        <div className={styles.controls}>
+          <Choice<'closed' | 'open'>
+            legend="Envelope"
+            name="envelope-open"
+            value={envelopeOpen ? 'open' : 'closed'}
+            options={[{ value: 'closed', label: 'Sealed (click it to open)' }, { value: 'open', label: 'Open' }]}
+            onChange={(v) => setEnvelopeOpen(v === 'open')}
+          />
+          <Choice<'both' | 'none'>
+            legend="Names"
+            name="envelope-names"
+            value={envelopeNames}
+            options={[{ value: 'both', label: 'From and to' }, { value: 'none', label: 'No names' }]}
+            onChange={setEnvelopeNames}
+          />
+        </div>
+        <div className={styles.envelopeBox}>
+          <FitToSpace width={ENVELOPE_SIZE.width} height={ENVELOPE_SIZE.height}>
+            <Envelope
+              open={envelopeOpen}
+              onOpen={() => setEnvelopeOpen(true)}
+              to={envelopeNames === 'both' ? 'Ada' : null}
+              from={envelopeNames === 'both' ? 'Sam' : null}
+              titles={sampleCard().pieces.map((p) => p.title)}
+            >
+              <CardScene
+                card={sampleCard()}
+                fold="open"
+                reading={{ status: 'ready' }}
+                onOpen={noop}
+                onClose={() => setEnvelopeOpen(false)}
+                onFlip={noop}
+                onRetryReading={noop}
+              />
+            </Envelope>
+          </FitToSpace>
         </div>
       </Section>
 

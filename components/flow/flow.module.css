@@ -85,3 +85,30 @@
 .dim {
   color: var(--text-dim);
 }
+
+/* The card step: the envelope on a dark table under a soft spotlight. */
+.cardStage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: radial-gradient(ellipse 55% 50% at 50% 46%, #1b1a18 0%, #0d0d0c 60%, #050505 100%);
+}
+
+.envelopeSpace {
+  min-height: 0;
+  padding: var(--space-4);
+}
+
+.cardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: end;
+  justify-content: center;
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.cardFooter .field {
+  width: min(360px, 100%);
+}
