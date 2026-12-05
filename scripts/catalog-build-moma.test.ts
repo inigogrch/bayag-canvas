@@ -27,11 +27,17 @@ function bandedJpeg(width: number, height: number, [a, b, c]: [Rgb, Rgb, Rgb]) {
 const RED: Rgb = [200, 40, 40]
 const BLUE: Rgb = [30, 60, 170]
 const CREAM: Rgb = [235, 225, 190]
-// Like a pencil sketch: white paper and light grey, with a little dark grey.
+// Like a pencil sketch: white paper and faint grey lines, nothing dark.
 const PALE: [Rgb, Rgb, Rgb] = [
   [250, 250, 246],
-  [212, 210, 204],
-  [110, 110, 108],
+  [232, 230, 225],
+  [215, 213, 208],
+]
+// Like a strong black print in a wide white mount: mostly bare paper, but a sixth is solid black.
+const MOUNTED: [Rgb, Rgb, Rgb] = [
+  [250, 250, 246],
+  [244, 242, 236],
+  [20, 20, 20],
 ]
 
 let root: string
@@ -49,7 +55,7 @@ beforeEach(async () => {
   for (const dir of ['ids', 'objects', 'images']) mkdirSync(path.join(cacheDir, dir), { recursive: true })
   mkdirSync(artDir)
 
-  put('ids/candidates.json', JSON.stringify({ ids: [7, 6, 5, 4, 3, 2, 1] }))
+  put('ids/candidates.json', JSON.stringify({ ids: [8, 7, 6, 5, 4, 3, 2, 1] }))
   put('objects/1.json', work(1))
   put('images/1.jpg', await bandedJpeg(600, 400, [RED, BLUE, CREAM]))
   // A pale painting stays: the pale rule is only for works on paper, photographs and design.
@@ -65,6 +71,9 @@ beforeEach(async () => {
   put('images/6.missing', '')
   // 7: record cached, image not downloaded yet.
   put('objects/7.json', work(7))
+  // Bare paper all round, but the print itself is strong: it stays.
+  put('objects/8.json', work(8, { Title: 'Mounted woodcut', Classification: 'Print' }))
+  put('images/8.jpg', await bandedJpeg(600, 400, MOUNTED))
 
   writeFileSync(path.join(artDir, 'moma-999.webp'), 'a piece no longer in the catalog')
   writeFileSync(path.join(artDir, 'met-1.webp'), 'a piece of the other museum')
@@ -75,15 +84,15 @@ afterEach(() => rmSync(root, { recursive: true, force: true }))
 const run = () => buildMomaCatalog({ cacheDir, catalogFile, artDir, log: () => {} })
 
 describe('buildMomaCatalog', () => {
-  it('keeps usable works with a cached image, leaves out pale works on paper, and says why per type and reason', async () => {
+  it('keeps usable works with a cached image, leaves out faint works on bare paper, and says why per type and reason', async () => {
     const summary = await run()
 
     const catalog = z.object({ items: z.array(artworkSchema) }).parse(JSON.parse(readFileSync(catalogFile, 'utf8')))
-    expect(catalog.items.map((a) => a.id).sort()).toEqual(['moma-1', 'moma-2', 'moma-4'])
+    expect(catalog.items.map((a) => a.id).sort()).toEqual(['moma-1', 'moma-2', 'moma-4', 'moma-8'])
     expect(summary).toEqual({
-      read: 7,
-      kept: 3,
-      keptByType: { Painting: 2, Print: 1 },
+      read: 8,
+      kept: 4,
+      keptByType: { Painting: 2, Print: 2 },
       dropped: {
         'artist not known to have died by 1955': 1,
         'no image (the museum answered 404)': 1,
@@ -106,7 +115,7 @@ describe('buildMomaCatalog', () => {
   it('never enlarges a small image and removes only its own stale images', async () => {
     await run()
 
-    expect(readdirSync(artDir).sort()).toEqual(['keep.txt', 'met-1.webp', 'moma-1.webp', 'moma-2.webp', 'moma-4.webp'])
+    expect(readdirSync(artDir).sort()).toEqual(['keep.txt', 'met-1.webp', 'moma-1.webp', 'moma-2.webp', 'moma-4.webp', 'moma-8.webp'])
     expect(await sharp(path.join(artDir, 'moma-1.webp')).metadata()).toMatchObject({ format: 'webp', width: 480 })
     expect(await sharp(path.join(artDir, 'moma-4.webp')).metadata()).toMatchObject({ format: 'webp', width: 300 })
   })

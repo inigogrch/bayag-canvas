@@ -6,8 +6,9 @@
 // the images from the cache and removes MoMA images of pieces no longer in the catalog.
 //
 // Besides images with fewer than three colours, it leaves out pale, colourless works on paper,
-// photographs and design (pencil sketches on white paper, typed sheets, faint prints), so the
-// MoMA wall reads as modern art on a dark wall. Paintings, sculpture and architecture all stay.
+// photographs and design (pencil sketches on white paper, typed sheets, faint prints, clear glass
+// on a light grey ground), so the MoMA wall reads as modern art on a dark wall. Paintings,
+// sculpture and architecture all stay.
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -20,9 +21,10 @@ import { processImage } from './catalog-image'
 
 const CATALOG_ORDER_SEED = 20261205
 const THUMB_FILE = /^moma-\d+\.webp$/
-// MoMA types the pale rule applies to, and the share of bare paper above which a work is left out.
+// MoMA types the pale rule applies to, and the share of ink below which a work is left out.
+// Set by looking at contact sheets of the real works sorted by their ink share.
 const PALE_TYPES = new Set(['Design', 'Drawing', 'Print', 'Photograph'])
-const MAX_PALE_SHARE = 0.75
+const MIN_INK_SHARE = 0.1
 
 export interface BuildOptions {
   cacheDir: string
@@ -105,7 +107,7 @@ export async function buildMomaCatalog({ cacheDir, catalogFile, artDir, log }: B
       drop('fewer than three colours in the image')
       continue
     }
-    if (PALE_TYPES.has(type) && image.pale > MAX_PALE_SHARE) {
+    if (PALE_TYPES.has(type) && image.ink < MIN_INK_SHARE) {
       await rm(thumbFile, { force: true })
       drop('pale and colourless')
       continue

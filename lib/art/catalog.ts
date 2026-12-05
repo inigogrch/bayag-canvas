@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import { artworkSchema, type Artwork } from '@/lib/contracts/artwork'
 import type { ArtworkPage } from '@/lib/contracts/api'
-import catalogFile from '@/data/catalog/met-highlights.json'
+import metFile from '@/data/catalog/met-highlights.json'
+import momaFile from '@/data/catalog/moma-modern.json'
+import { shuffleWithSeed } from './seeded-random'
 
 export interface Catalog {
   readonly total: number
@@ -38,11 +40,21 @@ export function createCatalog(items: readonly Artwork[]): Catalog {
 
 export const catalogFileSchema = z.object({ items: z.array(artworkSchema) })
 
+const MIX_SEED = 20261205
+
+// The pieces of several museums as one list, in a fixed order that mixes them evenly through it.
+export function mixMuseums(...lists: readonly (readonly Artwork[])[]): Artwork[] {
+  return shuffleWithSeed(lists.flat(), MIX_SEED)
+}
+
 let defaultCatalog: Catalog | null = null
 
-// The catalog built from data/catalog/met-highlights.json, bundled with the app
-// (nothing is read from disk at request time). Checked once, on first use.
+// The catalog of both museums, built from data/catalog/met-highlights.json and
+// data/catalog/moma-modern.json and bundled with the app (nothing is read from disk at request
+// time). Checked once, on first use.
 export function getCatalog(): Catalog {
-  defaultCatalog ??= createCatalog(catalogFileSchema.parse(catalogFile).items)
+  defaultCatalog ??= createCatalog(
+    mixMuseums(catalogFileSchema.parse(metFile).items, catalogFileSchema.parse(momaFile).items),
+  )
   return defaultCatalog
 }
