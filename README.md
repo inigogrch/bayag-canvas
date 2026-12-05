@@ -4,23 +4,23 @@ Wander an endless museum wall, pick up to five pieces for someone, and send them
 
 **Live:** https://bayag-canvas.vercel.app
 
-![The museum wall: works from the Met and MoMA on black, the museum switch and type filter at the top, three pieces picked](docs/wall.jpg)
+![The museum wall: works from the Met and MoMA on a dark ground, the filter sentence at the top, three pieces picked](docs/wall.jpg)
 
 ## What it does
 
-1. **The wall.** 1,556 public-domain works from the Metropolitan Museum of Art and 1,469 early modern works from the Museum of Modern Art, on an endless wall you can drag, scroll and zoom. A switch at the top shows both museums or one (All · Met · MoMA), and a type-of-art filter narrows the wall to paintings, sculpture, works on paper and so on. The controls read as one sentence, and its last blank is a colour dot that opens a menu to narrow the wall to one colour family, such as red & pink, green & teal or dark. Click a piece to pick it, up to five; picks stay when you switch.
+1. **The wall.** 1,556 public-domain works from the Metropolitan Museum of Art and 1,469 early modern works from the Museum of Modern Art, on an endless wall you can drag, scroll and zoom. One sentence at the top narrows it: "Showing every type of art from both museums in all colours". Each underlined part opens a menu: the type of art (paintings, sculpture, works on paper and so on), the museum (both, the Met or MoMA), and a colour dot for one colour family, such as red & pink, green & teal or dark. Click a piece to pick it, up to five; picks stay when you change the sentence.
 2. **Make the card.** Say who it is from and who it is for, and add a few lines of your own if you like. All optional.
-3. **The card.** An envelope opens and deals out a note card and one card for each piece. The note has a name for the selection, a short reading of its taste and art style, the palette taken from the pieces, and the span of years they cover.
-4. **Send it.** Every card has its own link. Whoever opens it sees the same envelope and the same cards.
+3. **The card.** An envelope opens and deals out a note card and one card for each piece. The note has a name for the selection, a short reading of its taste and art style, and the span of years the pieces cover. Each card takes part of its look from the pieces: a photograph gets a snapshot frame and a work on paper a print frame, the envelope's seal is inked in a colour from the pieces, and older pieces get more worn edges. Click a card to open it large.
+4. **Send it.** Every card has its own link, and Share hands it to the device's share sheet or copies it. Whoever opens it sees the same envelope and the same cards.
 
-![An opened card: the note "Red Sun, Quiet Ground" beside a Mondrian from MoMA and a hanging scroll from the Met](docs/card.jpg)
+![An opened card: the note "Bold Lines, Big Faces" beside three works from MoMA](docs/card.jpg)
 
 ## How it works
 
 - **The pieces** come from a catalog that is built ahead of time and kept in this repo, with a local image for each piece. The running app never calls a museum.
-- **The palette** is taken from the pixels of the chosen pieces by code. No colour on a card is invented.
+- **The colours** a card uses are taken from the pixels of the chosen pieces by code. No colour on a card is invented.
 - **The note** is written by Claude (`claude-opus-5-5`), which is shown the chosen images and their museum records. It may describe what is visible; any fact about a work has to come from its record. Names typed by the sender are never sent to the model.
-- **The link is the card.** The pieces, the names, the sender's lines and the note are packed into the address, so nothing is stored on a server.
+- **The link is the card.** The pieces, the names, the sender's lines and the note are packed into the address, so nothing is stored on a server. The address is cut into short pieces, because messaging apps cut off a link with one very long piece.
 
 ## Run it
 
