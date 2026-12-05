@@ -13,6 +13,11 @@
   inset: auto var(--space-4) var(--space-4) var(--space-4);
   display: flex;
   justify-content: center;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
 }
 
 .panel {
