@@ -40,7 +40,7 @@ export const copy = {
     copyFallback: 'Your browser would not copy it for you. The link is selected: copy it yourself and paste it anywhere.',
     /** Title of the share sheet. */
     title: (to: string | null, from: string | null) =>
-      to && from ? `A card for ${to}, from ${from}` : to ? `A card for ${to}` : from ? `A card from ${from}` : 'A card from Museum Card',
+      to && from ? `A card for ${to}, from ${from}` : to ? `A card for ${to}` : from ? `A card from ${from}` : 'A card from Bayag Canvas',
     /** The friendly line the share sheet sends with the link. */
     line: 'I made you a card from pieces I picked at the museum. Open it here:',
   },
