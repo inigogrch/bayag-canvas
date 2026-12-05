@@ -4,7 +4,7 @@ export const museumConfig = {
   wheel: { speed: 1 },
   // How far the canvas zooms out (many pieces at once) and in (one piece large). 1 is the tile's own size.
   zoom: { min: 0.18, max: 2.4, initial: 0.72, step: 1.4 },
-  // How the wall dissolves into black at the edges of the screen. Tuned live with the dials in development.
+  // How the wall dissolves into black at the edges of the screen.
   vignette: {
     on: true,
     sides: 192, // px the left and right edges take to fade

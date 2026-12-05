@@ -4,9 +4,6 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { MuseumCanvas } from '@/components/museum/MuseumCanvas'
 import { CreateBar } from '@/components/museum/CreateBar'
-import { useVignetteDials } from '@/components/museum/useVignetteDials'
-import { DialRoot } from 'dialkit'
-import 'dialkit/styles.css'
 import type { Camera, CanvasPiece } from '@/components/museum/canvas'
 import { copy } from '@/content/copy'
 
@@ -87,7 +84,6 @@ function Wall({ pieces }: { pieces: CanvasPiece[] }) {
   }
 
   const picks = pickedIds.flatMap((id) => byId.get(id) ?? [])
-  const vignette = useVignetteDials()
 
   return (
     <>
@@ -98,11 +94,8 @@ function Wall({ pieces }: { pieces: CanvasPiece[] }) {
         initialCamera={initialCamera}
         onToggle={toggle}
         onCameraSettle={saveCamera}
-        vignette={vignette}
       />
       <CreateBar picks={picks} max={MAX_PICKS} notice={notice} onRemove={remove} onCreate={create} />
-      {/* Tuning panel: renders in development only. */}
-      <DialRoot position="bottom-right" theme="dark" />
     </>
   )
 }

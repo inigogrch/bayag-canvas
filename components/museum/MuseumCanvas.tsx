@@ -13,7 +13,6 @@ export interface MuseumCanvasProps {
   initialCamera: Camera | null
   onToggle(id: string): void
   onCameraSettle(camera: Camera): void
-  vignette?: Vignette // defaults to museumConfig.vignette
 }
 
 // The vignette's numbers as the CSS variables canvas.module.css reads.
@@ -33,7 +32,7 @@ const KEY_PAN = 160
 
 // An endless wall of pieces in every direction. Drag or scroll to wander, pinch or ⌘-scroll to zoom,
 // tap a piece to pick it. Only the cells on screen are rendered.
-export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onToggle, onCameraSettle, vignette = museumConfig.vignette }: MuseumCanvasProps) {
+export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onToggle, onCameraSettle }: MuseumCanvasProps) {
   const reduceMotion = useReducedMotion() ?? false
   const viewportRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
@@ -324,7 +323,7 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
   }, [range, pieces, layout])
 
   return (
-    <div className={styles.root} style={vignetteVars(vignette)} data-vignette={vignette.on}>
+    <div className={styles.root} style={vignetteVars(museumConfig.vignette)} data-vignette={museumConfig.vignette.on}>
       <div
         ref={viewportRef}
         className={styles.viewport}
