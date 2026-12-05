@@ -73,29 +73,29 @@ export function FlowStage({ view, museum }: FlowStageProps) {
               readingError={view.reading.status === 'failed' ? view.reading.message : null}
               open={view.fold !== 'closed'}
               onOpen={actions.openCard}
+              onClose={actions.closeCard}
               config={cardsConfig}
             />
           </div>
           <div className={styles.cardFooter}>
-            {view.shareUrl && <ShareLinks url={view.shareUrl} card={view.card} />}
-            <div className={styles.actions}>
-              {view.reading.status === 'failed' && (
-                <button type="button" className={styles.button} onClick={actions.retryReading}>
-                  Try again
-                </button>
-              )}
-              {view.fold !== 'closed' && (
-                <button type="button" className={styles.button} onClick={actions.closeCard}>
-                  Put the cards back
-                </button>
-              )}
-              <button type="button" className={styles.button} onClick={actions.backToMuseum}>
-                Back to the museum
+            {view.reading.status === 'failed' && (
+              <button type="button" className={`${styles.button} ${styles.secondary}`} onClick={actions.retryReading}>
+                Try again
               </button>
-              <button type="button" className={styles.button} onClick={actions.startOver}>
-                Start over
-              </button>
-            </div>
+            )}
+            {view.shareUrl ? (
+              <ShareLinks url={view.shareUrl} card={view.card}>
+                <button type="button" className={`${styles.button} ${styles.secondary}`} onClick={actions.startOver}>
+                  Start over
+                </button>
+              </ShareLinks>
+            ) : (
+              <div className={styles.shareRow}>
+                <button type="button" className={`${styles.button} ${styles.secondary}`} onClick={actions.startOver}>
+                  Start over
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

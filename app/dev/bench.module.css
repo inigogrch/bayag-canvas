@@ -97,5 +97,5 @@
 .envelopeBox {
   height: 760px;
   border-radius: var(--radius-2);
-  background: radial-gradient(ellipse 55% 50% at 50% 48%, #1b1a18 0%, #0d0d0c 60%, #050505 100%);
+  background: var(--ground);
 }

@@ -6,6 +6,10 @@
   overflow: hidden;
 }
 
+.space[data-open] {
+  cursor: pointer;
+}
+
 .camera {
   position: absolute;
   left: 50%;

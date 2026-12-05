@@ -160,10 +160,12 @@ describe('FlowStage', () => {
     expect(actions.backToDetails).toHaveBeenCalledOnce()
   })
 
-  it('shows the link to the finished card', () => {
+  it('offers to share the finished card, and to start over', () => {
     const shareUrl = 'http://localhost/c/abc'
     render(<FlowStage view={{ ...view, step: 'card', card: sampleCard(), shareUrl }} museum={<div>the grid</div>} />)
-    expect(screen.getByLabelText(/link to this card/i)).toHaveValue(shareUrl)
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back to the museum' })).toBeNull()
   })
 })
 
@@ -219,6 +221,16 @@ describe('CardSpread', () => {
     for (const piece of card.pieces) {
       expect(screen.getByRole('group', { name: new RegExp(piece.title!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })).toBeTruthy()
     }
+  })
+
+  it('puts the cards back on a click off them, but not on a click on a card', () => {
+    const onClose = vi.fn()
+    const card = sampleCard()
+    const { container } = render(<CardSpread card={card} readingError={null} open onOpen={noop} onClose={onClose} config={cardsConfig} />)
+    fireEvent.click(screen.getByRole('group', { name: 'The note' }))
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(container.firstElementChild!)
+    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it('prints the real error when the note could not be written', () => {

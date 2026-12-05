@@ -18,12 +18,12 @@ export const copy = {
     linkDescription: 'Someone picked pieces from the museum and made you a card. Open it to see what they chose.',
   },
   share: {
+    /** Shown only when the browser will not copy: the link, selected, to copy by hand. */
     linkLabel: 'Link to this card',
-    copy: 'Copy link',
+    share: 'Share',
+    /** After Share copies the link (no share sheet on this device, or it would not open). */
     copied: 'Link copied',
     copyFallback: 'Your browser would not copy it for you. The link is selected: copy it yourself and paste it anywhere.',
-    share: 'Share',
-    shareFailed: 'The share sheet could not open. Copy the link instead.',
     /** Title of the share sheet. */
     title: (to: string | null, from: string | null) =>
       to && from ? `A card for ${to}, from ${from}` : to ? `A card for ${to}` : from ? `A card from ${from}` : 'A card from Museum Card',

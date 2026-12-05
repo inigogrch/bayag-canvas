@@ -9,8 +9,8 @@ export const NOTE_W = 300
 export const NOTE_H = 400
 
 /**
- * The written note, set like a certificate: a kicker, the card's name, the note, its traits and
- * ruled fields. The sender's own lines ride on a glassine slip clipped to it.
+ * The written note: the card's name, the note, its traits and ruled fields.
+ * The sender's own lines ride on a glassine slip clipped to it.
  */
 export function NoteCard({
   card, readingError, seed, tone, slipOpacity, paperclip, tucked = false, slideSeconds = 0.6,
@@ -36,25 +36,15 @@ export function NoteCard({
     [cardCopy.fields.works, cardCopy.works(card.pieces.length)],
     [cardCopy.fields.period, cardCopy.period(card.facts.earliestYear, card.facts.latestYear)],
   ]
-  const swatches = ['var(--color-primary)', 'var(--color-accent)', 'var(--color-support-1)', 'var(--color-support-2)', 'var(--color-support-3)']
   const signOff = cardCopy.signOff(card.from)
 
   return (
     <div style={{ position: 'relative', width: NOTE_W, height: NOTE_H }}>
       <Sheet w={NOTE_W} h={NOTE_H} seed={seed} salt="note" tone={tone}>
         <div style={{ position: 'absolute', inset: '22px 24px', display: 'flex', flexDirection: 'column', color: INK }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontFamily: SANS, fontSize: 7.5, letterSpacing: '0.18em' }}>{cardCopy.kicker}</span>
-            <span style={{ display: 'flex', gap: 3 }} aria-hidden="true">
-              {swatches.map((c, i) => (
-                <span key={i} style={{ width: 7, height: 7, borderRadius: 99, background: c, boxShadow: 'inset 0 0 0 0.5px rgba(0,0,0,0.3)' }} />
-              ))}
-            </span>
-          </div>
-          <h3 style={{ margin: '14px 0 0', fontFamily: SERIF, fontWeight: 400, fontSize: headSize, lineHeight: 1.05, letterSpacing: '-0.01em', textWrap: 'balance' }}>
+          <h3 style={{ margin: '4px 0 14px', fontFamily: SERIF, fontWeight: 400, fontSize: headSize, lineHeight: 1.05, letterSpacing: '-0.01em', textWrap: 'balance' }}>
             {name}
           </h3>
-          <div style={{ height: 1, background: 'var(--color-primary)', opacity: 0.8, margin: '12px 0 10px', width: 36 }} />
           {reading ? (
             <p style={{ margin: 0, fontFamily: SANS, fontSize: bodySize, lineHeight: 1.5, flex: '1 1 auto', overflow: 'hidden' }}>{reading.text}</p>
           ) : (

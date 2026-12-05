@@ -4,7 +4,6 @@ import { formatYearSpan } from '@/lib/card/years'
 const numberWords = ['No', 'One', 'Two', 'Three', 'Four', 'Five']
 
 export const cardCopy = {
-  kicker: 'A CARD FROM THE COLLECTION',
   fields: { for: 'FOR', from: 'FROM', works: 'WORKS', period: 'PERIOD' },
   /** Shown in a field when the sender left it empty. */
   blank: '—',

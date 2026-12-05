@@ -27,7 +27,7 @@ async function openEnvelope(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('SharedCard', () => {
-  it('shows the sealed envelope first; opening it frees the cards, and putting them back seals it again', async () => {
+  it('shows the sealed envelope first; opening it frees the cards, and Escape puts them back', async () => {
     const user = userEvent.setup()
     render(<SharedCard opened={{ ok: true, card: sampleCard() }} />)
 
@@ -38,39 +38,38 @@ describe('SharedCard', () => {
     expect(screen.getByText(/a cold blue-green ground/).closest('[inert]')).toBeNull()
     expect(screen.getByText('Saw these and thought of our walk by the water.')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Put the cards back' }))
+    expect(screen.queryByRole('button', { name: 'Put the cards back' })).toBeNull()
+    await user.keyboard('{Escape}')
     expect(screen.getByRole('button', { name: 'Open the envelope for Sam' })).toBeInTheDocument()
   })
 
-  it("holds this page's own address in the link field, and both buttons go to the museum", async () => {
+  it("shares this page's own address, and Start over goes to the museum", async () => {
     const user = userEvent.setup()
     const assign = stubFullLoad()
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(window.navigator, 'clipboard', { value: { writeText }, configurable: true, writable: true })
     render(<SharedCard opened={{ ok: true, card: sampleCard() }} />)
 
-    expect(screen.getByRole('textbox', { name: 'Link to this card' })).toHaveValue(window.location.href)
+    // No share sheet in this browser, so Share copies the link.
+    await user.click(screen.getByRole('button', { name: 'Share' }))
+    expect(writeText).toHaveBeenCalledWith(window.location.href)
+    expect(screen.queryByRole('button', { name: 'Back to the museum' })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Back to the museum' }))
-    expect(push.mock.calls).toEqual([['/']])
     await user.click(screen.getByRole('button', { name: 'Start over' }))
     expect(assign.mock.calls).toEqual([['/']])
-    expect(push.mock.calls).toEqual([['/']])
+    Reflect.deleteProperty(window.navigator, 'clipboard')
   })
 
-  it('forgets the picks on the wall when starting over, and keeps them when going back to the museum', async () => {
+  it('forgets the picks on the wall when starting over', async () => {
     const user = userEvent.setup()
     const assign = stubFullLoad()
-    const picks = JSON.stringify(['met-1', 'met-2'])
-    sessionStorage.setItem('museum-card:picks', picks)
+    sessionStorage.setItem('museum-card:picks', JSON.stringify(['met-1', 'met-2']))
     render(<SharedCard opened={{ ok: true, card: sampleCard() }} />)
-
-    await user.click(screen.getByRole('button', { name: 'Back to the museum' }))
-    expect(sessionStorage.getItem('museum-card:picks')).toBe(picks)
 
     await user.click(screen.getByRole('button', { name: 'Start over' }))
     expect(sessionStorage.getItem('museum-card:picks')).toBeNull()
     // A full load, so a wall the app kept in memory cannot bring the old picks back.
     expect(assign.mock.calls).toEqual([['/']])
-    expect(push.mock.calls).toEqual([['/']])
   })
 
   it('renders text from a link as text, never as markup', async () => {

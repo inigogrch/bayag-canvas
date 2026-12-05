@@ -1,11 +1,12 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { TasteCard } from '@/lib/contracts/taste-card'
 import { cardVars } from '@/lib/card/vars'
 import { cardCopy } from '@/content/card-copy'
 import { Envelope, ENVELOPE_SIZE } from '@/components/envelope/Envelope'
+import { EnvelopeTilt } from '@/components/envelope/EnvelopeTilt'
 import { lightVec, envelopeConfig } from '@/components/envelope/envelope.config'
 import { ArtCard, artArtist, artCardSize, artTitle } from './ArtCard'
 import type { CardsConfig } from './cards.config'
@@ -21,6 +22,8 @@ export interface CardSpreadProps {
   readingError: string | null
   open: boolean
   onOpen(): void
+  /** Asked to put the cards back: a click anywhere off the cards, or Escape, while they are out. */
+  onClose?(): void
   config: CardsConfig
 }
 
@@ -32,7 +35,7 @@ const MARGIN = 48
  * Once the flaps are open the cards are dealt out one by one into a spread where each can be
  * read; focusing or clicking a card brings it to the front.
  */
-export function CardSpread({ card, readingError, open, onOpen, config: cfg }: CardSpreadProps) {
+export function CardSpread({ card, readingError, open, onOpen, onClose, config: cfg }: CardSpreadProps) {
   const reduced = useReducedMotion() ?? false
   const [phase, setPhase] = useState<Phase>(open ? 'spread' : 'closed')
   // A sealed envelope arriving on the page fades up into place; an already-open card just appears.
@@ -71,6 +74,21 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
     }
   }
 
+  // Escape puts the cards back too, for anyone using the keyboard.
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  })
+  const isOut = phase !== 'closed' && phase !== 'gathering'
+  useEffect(() => {
+    if (!isOut) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRef.current?.()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOut])
+
   const onOpened = useCallback(() => setPhase((p) => (p === 'opening' ? 'dealing' : p)), [])
 
   const onCardSettled = () => {
@@ -90,10 +108,10 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
     let b = { x0: -ew, y0: ey - eh, x1: ew, y1: ey + eh }
     if (showSpread) {
       const c = bounds(spread)
-      b = env.opacity === 0 ? c : { x0: Math.min(b.x0, c.x0), y0: Math.min(b.y0, c.y0), x1: Math.max(b.x1, c.x1), y1: Math.max(b.y1, c.y1) }
+      b = env.opacity === 0 && cfg.envelopeAfter === 'slide' ? c : { x0: Math.min(b.x0, c.x0), y0: Math.min(b.y0, c.y0), x1: Math.max(b.x1, c.x1), y1: Math.max(b.y1, c.y1) }
     }
     return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, w: b.x1 - b.x0 + MARGIN * 2, h: b.y1 - b.y0 + MARGIN * 2 }
-  }, [showSpread, spread, env.scale, env.y, env.opacity])
+  }, [showSpread, spread, env.scale, env.y, env.opacity, cfg.envelopeAfter])
 
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -143,7 +161,18 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
     phase === 'gathering' ? (ids.length - 1 - i) * cfg.dealStagger * 0.5 : phase === 'spread' ? 0 : cfg.dealDelay + i * cfg.dealStagger
 
   return (
-    <div ref={box} className={styles.space} style={cardVars(card) as CSSProperties}>
+    <div
+      ref={box}
+      className={styles.space}
+      style={cardVars(card) as CSSProperties}
+      data-open={phase !== 'closed' ? '' : undefined}
+      // Once the cards are out, a click anywhere that is not a card puts them back.
+      onClick={(e) => {
+        if (phase === 'closed' || phase === 'gathering' || !onClose) return
+        if ((e.target as HTMLElement).closest('[role="group"]')) return
+        onClose()
+      }}
+    >
       <motion.div
         className={styles.camera}
         initial={false}
@@ -162,6 +191,7 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={reduced ? { duration: 0 } : { duration: 0.4, ease: [0.32, 0.72, 0, 1], delay: 0.06 }}
           >
+          <EnvelopeTilt active={phase === 'closed'}>
           <Envelope
             open={phase !== 'closed'}
             onOpen={onOpen}
@@ -181,6 +211,7 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
               </div>
             )}
           </Envelope>
+          </EnvelopeTilt>
           </motion.div>
         </motion.div>
 
@@ -229,7 +260,8 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
 }
 
 function envelopeAfter(cfg: CardsConfig) {
-  if (cfg.envelopeAfter === 'stay') return { scale: 1, y: 0, opacity: 1 }
+  // Behind the cards the envelope steps back: it fades toward the dark ground so the cards lead.
+  if (cfg.envelopeAfter === 'stay') return { scale: 1, y: 0, opacity: cfg.envelopeDim }
   if (cfg.envelopeAfter === 'slide') return { scale: cfg.envelopeScale, y: ENVELOPE_SIZE.height * 0.7, opacity: 0 }
-  return { scale: cfg.envelopeScale, y: 0, opacity: 1 }
+  return { scale: cfg.envelopeScale, y: 0, opacity: cfg.envelopeDim }
 }

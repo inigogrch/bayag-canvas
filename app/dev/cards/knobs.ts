@@ -15,6 +15,7 @@ export const knobGroups: { title: string; knobs: Knob[] }[] = [
       { key: 'cascadeAngle', label: 'Cascade direction (°)', min: -60, max: 80, step: 1, note: 'Cascade' },
       { key: 'cardWidth', label: 'Piece card width', min: 160, max: 260, step: 1 },
       { key: 'envelopeScale', label: 'Envelope size after', min: 0.45, max: 1, step: 0.01, note: 'Shrink, slide' },
+      { key: 'envelopeDim', label: 'Envelope visibility after', min: 0.1, max: 1, step: 0.01, note: 'Stay, shrink' },
     ],
   },
   {

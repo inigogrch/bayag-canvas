@@ -1,12 +1,15 @@
-/* Design tokens. Dark base: the page ground is true black with paper-white text. */
+/* Design tokens. Dark base: a warm, slightly brown near-black ground with paper-white text. */
 :root {
   color-scheme: dark;
 
-  --ground: #000000;
+  --ground: #151412;
+  /* Panels that sit on the ground, and fields inside them. */
+  --raised: #1f1e1b;
+  --field: #2a2925;
   --text: #f4f1ea;
   --text-dim: #a39e94;
   --hairline: rgba(244, 241, 234, 0.16);
-  --surface: #121212;
+  --surface: #1c1b18;
   --focus: #f4f1ea;
   --danger: #ff8a7a;
 

@@ -25,7 +25,7 @@ export function StackBench({ pieces }: { pieces: Artwork[] }) {
   const json = JSON.stringify(cfg, null, 2)
 
   return (
-    <main style={{ display: 'grid', gridTemplateColumns: '1fr 320px', height: '100dvh', background: '#000' }}>
+    <main style={{ display: 'grid', gridTemplateColumns: '1fr 320px', height: '100dvh', background: 'var(--ground)' }}>
       <div style={{ position: 'relative', overflow: 'hidden' }}>
         <PicksBoard key={`${count}-${round}`} picks={pieces.slice(0, count)} mode={making ? 'making' : 'details'} stack={cfg} status="Creating your card" />
       </div>

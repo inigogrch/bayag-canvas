@@ -117,7 +117,8 @@
   cursor: pointer;
   transition:
     transform var(--duration-base) var(--ease-out),
-    filter var(--duration-base) var(--ease-out);
+    filter var(--duration-base) var(--ease-out),
+    scale 150ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .tile img {
@@ -232,7 +233,7 @@
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
-  transition: background var(--duration-fast) var(--ease-out);
+  transition: background var(--duration-fast) var(--ease-out), scale 150ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (hover: hover) {

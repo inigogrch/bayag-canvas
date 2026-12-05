@@ -19,53 +19,11 @@ afterEach(() => {
 })
 
 describe('ShareLinks', () => {
-  it('keeps the link in a labelled read-only field', () => {
-    render(<ShareLinks url={url} card={sampleCard()} />)
-    const field = screen.getByRole('textbox', { name: 'Link to this card' })
-    expect(field).toHaveValue(url)
-    expect(field).toHaveAttribute('readonly')
-  })
-
-  it('copies the link and says so', async () => {
-    const user = userEvent.setup()
-    const writeText = vi.fn(async () => {})
-    setNavigator('clipboard', { writeText })
-    render(<ShareLinks url={url} card={sampleCard()} />)
-
-    await user.click(screen.getByRole('button', { name: 'Copy link' }))
-    expect(writeText).toHaveBeenCalledWith(url)
-    expect(await screen.findByRole('status')).toHaveTextContent('Link copied')
-  })
-
-  it('selects the link and asks the person to copy it when the clipboard refuses', async () => {
-    const user = userEvent.setup()
-    setNavigator('clipboard', { writeText: vi.fn(async () => Promise.reject(new DOMException('Denied', 'NotAllowedError'))) })
-    render(<ShareLinks url={url} card={sampleCard()} />)
-
-    await user.click(screen.getByRole('button', { name: 'Copy link' }))
-    expect(await screen.findByText(/copy it yourself/)).toBeInTheDocument()
-    const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Link to this card' })
-    expect(field).toHaveFocus()
-    expect([field.selectionStart, field.selectionEnd]).toEqual([0, url.length])
-  })
-
-  it('falls back the same way when there is no clipboard at all', async () => {
-    const user = userEvent.setup()
-    setNavigator('clipboard', undefined)
-    render(<ShareLinks url={url} card={sampleCard()} />)
-
-    await user.click(screen.getByRole('button', { name: 'Copy link' }))
-    expect(await screen.findByText(/copy it yourself/)).toBeInTheDocument()
-  })
-
-  it('offers the share sheet only where the browser has one', () => {
-    render(<ShareLinks url={url} card={sampleCard()} />)
-    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
-    cleanup()
-
-    setNavigator('share', vi.fn(async () => {}))
+  it('offers one Share button and no link field', () => {
     render(<ShareLinks url={url} card={sampleCard()} />)
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /copy/i })).toBeNull()
   })
 
   it('opens the share sheet with the link, and a dismissed sheet is not an error', async () => {
@@ -80,12 +38,39 @@ describe('ShareLinks', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
-  it('says so when the share sheet fails for another reason', async () => {
+  it('copies the link and says so where there is no share sheet', async () => {
     const user = userEvent.setup()
-    setNavigator('share', vi.fn(async () => Promise.reject(new DOMException('Blocked', 'NotAllowedError'))))
+    const writeText = vi.fn(async () => {})
+    setNavigator('clipboard', { writeText })
     render(<ShareLinks url={url} card={sampleCard()} />)
 
     await user.click(screen.getByRole('button', { name: 'Share' }))
-    expect(await screen.findByText(/could not open/)).toBeInTheDocument()
+    expect(writeText).toHaveBeenCalledWith(url)
+    expect(await screen.findByRole('status')).toHaveTextContent('Link copied')
+  })
+
+  it('copies the link instead when the share sheet fails', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn(async () => {})
+    setNavigator('share', vi.fn(async () => Promise.reject(new DOMException('No', 'NotAllowedError'))))
+    setNavigator('clipboard', { writeText })
+    render(<ShareLinks url={url} card={sampleCard()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Share' }))
+    expect(writeText).toHaveBeenCalledWith(url)
+    expect(await screen.findByRole('status')).toHaveTextContent('Link copied')
+  })
+
+  it('shows the link, selected, when the clipboard refuses', async () => {
+    const user = userEvent.setup()
+    setNavigator('clipboard', { writeText: vi.fn(async () => Promise.reject(new DOMException('Denied', 'NotAllowedError'))) })
+    render(<ShareLinks url={url} card={sampleCard()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Share' }))
+    expect(await screen.findByText(/copy it yourself/)).toBeInTheDocument()
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Link to this card' })
+    expect(field).toHaveValue(url)
+    expect(field).toHaveFocus()
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, url.length])
   })
 })

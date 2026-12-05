@@ -35,7 +35,7 @@ export function PaintBench({ pieces }: { pieces: Artwork[] }) {
   const json = JSON.stringify({ settings, ...timing }, null, 2)
 
   return (
-    <main style={{ display: 'grid', gridTemplateColumns: '1fr 320px', minHeight: '100dvh', background: '#000' }}>
+    <main style={{ display: 'grid', gridTemplateColumns: '1fr 320px', minHeight: '100dvh', background: 'var(--ground)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 32, padding: 32, alignContent: 'start' }}>
         {pieces.map((a) => {
           const w = 300 * Math.min(1.6, a.width / a.height)

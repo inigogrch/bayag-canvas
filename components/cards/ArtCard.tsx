@@ -5,7 +5,7 @@ import { cardCopy } from '@/content/card-copy'
 import type { ArtStyle } from './cards.config'
 import { HAND, INK, INK_SOFT, SANS, SERIF, Sheet } from './Sheet'
 
-const CAPTION: Record<ArtStyle, number> = { print: 30, polaroid: 50, label: 58 }
+const CAPTION: Record<ArtStyle, number> = { print: 30, polaroid: 50, label: 46 }
 
 /** A print is made to its picture's proportions: the card's size follows the piece. */
 export function artCardSize(artwork: Artwork, style: ArtStyle, width: number, border: number) {
@@ -68,12 +68,11 @@ export function ArtCard({ artwork, style, width, border, seed, tone }: { artwork
           </div>
         )}
         {style === 'label' && (
-          <div style={{ borderTop: `0.5px solid ${INK_SOFT}`, paddingTop: 5 }}>
-            <div style={{ fontFamily: SERIF, fontSize: 13, lineHeight: 1.15, ...oneLine }}>{title}</div>
-            <div style={{ fontFamily: SANS, fontWeight: 500, fontSize: 9.5, marginTop: 2, ...oneLine }}>{artist}</div>
-            <div style={{ fontFamily: SANS, fontSize: 7, color: INK_SOFT, marginTop: 3, ...oneLine }}>
-              {[artwork.dateText, artwork.medium].filter(Boolean).join(' · ')}
-            </div>
+          // Set like the small label beside a work in a gallery: artist, then title and date, then medium.
+          <div style={{ fontFamily: SANS, fontSize: 8.5, lineHeight: 1.4, letterSpacing: '0.01em', paddingTop: 6 }}>
+            <div style={{ fontWeight: 600, ...oneLine }}>{artist}</div>
+            <div style={oneLine}>{[title, artwork.dateText].filter(Boolean).join(', ')}</div>
+            {artwork.medium && <div style={{ fontSize: 7.5, color: INK_SOFT, ...oneLine }}>{artwork.medium}</div>}
           </div>
         )}
       </div>

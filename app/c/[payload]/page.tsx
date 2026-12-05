@@ -20,7 +20,8 @@ export async function generateMetadata({ params }: PageProps<'/c/[payload]'>): P
 export default function SharedCardPage({ params }: PageProps<'/c/[payload]'>) {
   return (
     <main>
-      <Suspense fallback={<p role="status" className={styles.status}>{copy.sharedCard.opening}</p>}>
+      {/* The card arrives straight after the create page's stack fades out, so the wait is heard, not seen. */}
+      <Suspense fallback={<p role="status" className={styles.visuallyHidden}>{copy.sharedCard.opening}</p>}>
         {params.then(({ payload }) => (
           <SharedCard opened={openCardLink(payload, getCatalog())} />
         ))}

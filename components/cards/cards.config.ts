@@ -18,6 +18,8 @@ export interface CardsConfig {
   cascadeAngle: number
   cardWidth: number
   envelopeScale: number
+  /** How visible the envelope stays behind the cards once they are out (1 = fully). */
+  envelopeDim: number
   // Cards
   border: number
   paperTone: number
@@ -43,6 +45,7 @@ export const defaultCardsConfig: CardsConfig = {
   cascadeAngle: 32,
   cardWidth: 210,
   envelopeScale: 0.72,
+  envelopeDim: 0.4,
   border: 12,
   paperTone: 0.91,
   slipOpacity: 0.55,

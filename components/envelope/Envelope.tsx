@@ -26,6 +26,9 @@ const MARGIN = 24
 const PERSPECTIVE = 950 * K
 
 /** The space the envelope needs once all four flaps lie open. */
+/** The sealed folder itself, centred in ENVELOPE_SIZE. */
+export const FOLDER_SIZE = { width: BW, height: BH }
+
 export const ENVELOPE_SIZE = { width: BW + 2 * FS + MARGIN * 2, height: BH + 2 * FT + MARGIN * 2 }
 
 type Key = 'left' | 'right' | 'bottom' | 'top'

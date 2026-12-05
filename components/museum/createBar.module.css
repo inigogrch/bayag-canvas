@@ -109,11 +109,7 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-out);
-}
-
-.create:active {
-  transform: scale(0.97);
+  transition: transform var(--duration-fast) var(--ease-out), scale 150ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (max-width: 480px) {
