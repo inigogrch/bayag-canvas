@@ -76,6 +76,8 @@ export interface EnvelopeProps {
   onOpened?(): void
   /** Lift the card slightly once open (off when the cards are dealt out instead). */
   liftCard?: boolean
+  /** The seal's ink, as a hue in degrees, when the card takes its look from its pieces. */
+  inkHue?: number
 }
 
 /**
@@ -83,8 +85,8 @@ export interface EnvelopeProps {
  * asks to open it; the flaps then open in turn (top, bottom, right, left) to show the card.
  * With reduced motion it crossfades between closed and open instead.
  */
-export function Envelope({ open, onOpen, to, from, titles, sources, children, onOpened, liftCard = true }: EnvelopeProps) {
-  const cfg: EnvelopeConfig = envelopeConfig
+export function Envelope({ open, onOpen, to, from, titles, sources, children, onOpened, liftCard = true, inkHue }: EnvelopeProps) {
+  const cfg: EnvelopeConfig = useMemo(() => (inkHue === undefined ? envelopeConfig : { ...envelopeConfig, inkHue }), [inkHue])
   const [lx, ly] = lightVec(cfg)
   const printId = useSvgId()
   const reduced = useReducedMotion() ?? false

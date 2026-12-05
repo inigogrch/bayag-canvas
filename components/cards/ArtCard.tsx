@@ -28,13 +28,26 @@ export function artArtist(artwork: Artwork) {
 const oneLine = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const
 
 /** One chosen piece as a printed card: image, then its title and artist. */
-export function ArtCard({ artwork, style, width, border, seed, tone }: { artwork: Artwork; style: ArtStyle; width: number; border: number; seed: number; tone: number }) {
+export function ArtCard({
+  artwork, style, width, border, seed, tone, hue, chroma, wear,
+}: {
+  artwork: Artwork
+  style: ArtStyle
+  width: number
+  border: number
+  seed: number
+  tone: number
+  /** The paper's colour and how worn the card is, when the card takes its look from its pieces. */
+  hue?: number
+  chroma?: number
+  wear?: number
+}) {
   const { w, h, imgW, imgH } = artCardSize(artwork, style, width, border)
   const title = artTitle(artwork)
   const artist = artArtist(artwork)
   const captionTop = border + imgH + (style === 'polaroid' ? 0 : border * 0.5)
   return (
-    <Sheet w={w} h={h} seed={seed} salt={artwork.id} tone={tone}>
+    <Sheet w={w} h={h} seed={seed} salt={artwork.id} tone={tone} hue={hue} chroma={chroma} wear={wear}>
       {/* eslint-disable-next-line @next/next/no-img-element -- local catalog image, sized by the card */}
       <img
         src={artwork.thumb}

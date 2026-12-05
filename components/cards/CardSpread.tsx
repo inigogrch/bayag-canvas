@@ -11,6 +11,7 @@ import { lightVec, envelopeConfig } from '@/components/envelope/envelope.config'
 import { ArtCard, artArtist, artCardSize, artTitle } from './ArtCard'
 import type { CardsConfig } from './cards.config'
 import { bounds, layoutSpread, layoutStack, type Placed } from './layout'
+import { cardLook } from './look'
 import { NOTE_H, NOTE_W, NoteCard } from './NoteCard'
 import styles from './cards.module.css'
 
@@ -38,8 +39,13 @@ const MARGIN = 48
  * read; focusing a card brings it to the front, and clicking it (or Enter) opens it large in the
  * middle over a dimmed page.
  */
-export function CardSpread({ card, readingError, open, onOpen, onClose, config: cfg }: CardSpreadProps) {
+export function CardSpread({ card, readingError, open, onOpen, onClose, config: base }: CardSpreadProps) {
   const reduced = useReducedMotion() ?? false
+  // What this card's own pieces decide about its look: where the cards land, each piece's frame,
+  // the paper's tint and wear, and the seal's ink. Without it every card uses the config as given.
+  const look = useMemo(() => (base.followPicks ? cardLook(card) : null), [base.followPicks, card])
+  const cfg = useMemo(() => (look ? { ...base, seed: look.seed, layout: look.layout } : base), [base, look])
+  const frameOf = (id: string) => look?.frames[id] ?? cfg.artStyle
   const [phase, setPhase] = useState<Phase>(open ? 'spread' : 'closed')
   // A sealed envelope arriving on the page fades up into place; an already-open card just appears.
   const [arrives] = useState(!open)
@@ -51,12 +57,12 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
   const arts = useMemo(
     () =>
       card.pieces.map((a) => {
-        const size = artCardSize(a, cfg.artStyle, cfg.cardWidth, cfg.border)
+        const size = artCardSize(a, look?.frames[a.id] ?? cfg.artStyle, cfg.cardWidth, cfg.border)
         // The caption (title and artist) must stay readable wherever the card lands.
         const keep = { x0: 0, y0: size.h - size.caption - cfg.border * 0.5, x1: size.w, y1: size.h }
         return { artwork: a, ...size, keep, id: a.id }
       }),
-    [card.pieces, cfg.artStyle, cfg.cardWidth, cfg.border],
+    [card.pieces, look, cfg.artStyle, cfg.cardWidth, cfg.border],
   )
   const note = { id: 'note', w: NOTE_W, h: NOTE_H }
   const spread = useMemo(() => layoutSpread(arts, note, cfg), [arts, cfg]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -149,6 +155,8 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
           readingError={readingError}
           seed={cfg.seed}
           tone={cfg.paperTone}
+          hue={look?.paperHue}
+          chroma={look?.noteChroma}
           slipOpacity={cfg.slipOpacity}
           paperclip={cfg.paperclip}
           tucked={tucked}
@@ -157,7 +165,19 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
       )
     }
     const a = arts.find((x) => x.id === p.id)!
-    return <ArtCard artwork={a.artwork} style={cfg.artStyle} width={cfg.cardWidth} border={cfg.border} seed={cfg.seed} tone={cfg.paperTone} />
+    return (
+      <ArtCard
+        artwork={a.artwork}
+        style={frameOf(a.id)}
+        width={cfg.cardWidth}
+        border={cfg.border}
+        seed={cfg.seed}
+        tone={cfg.paperTone}
+        hue={look?.paperHue}
+        chroma={look?.pieceChroma}
+        wear={look?.wear[a.id]}
+      />
+    )
   }
 
   const labelOf = (id: string) => {
@@ -228,6 +248,7 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
             from={card.from}
             titles={card.pieces.map((p) => p.title)}
             sources={card.pieces.map((p) => p.source)}
+            inkHue={look?.inkHue}
           >
             {(phase === 'closed' || phase === 'opening') && (
               <div className={styles.slot} aria-hidden="true">

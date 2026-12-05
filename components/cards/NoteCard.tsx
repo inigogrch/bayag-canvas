@@ -13,12 +13,15 @@ export const NOTE_H = 400
  * The sender's own lines ride on a glassine slip clipped to it.
  */
 export function NoteCard({
-  card, readingError, seed, tone, slipOpacity, paperclip, tucked = false, slideSeconds = 0.6,
+  card, readingError, seed, tone, hue, chroma, slipOpacity, paperclip, tucked = false, slideSeconds = 0.6,
 }: {
   card: TasteCard
   readingError: string | null
   seed: number
   tone: number
+  /** The paper's colour, when the card takes its look from its pieces. */
+  hue?: number
+  chroma?: number
   slipOpacity: number
   paperclip: boolean
   /** In the envelope the slip sits inside the note's edges; once dealt it slides out past them. */
@@ -40,7 +43,7 @@ export function NoteCard({
 
   return (
     <div style={{ position: 'relative', width: NOTE_W, height: NOTE_H }}>
-      <Sheet w={NOTE_W} h={NOTE_H} seed={seed} salt="note" tone={tone}>
+      <Sheet w={NOTE_W} h={NOTE_H} seed={seed} salt="note" tone={tone} hue={hue} chroma={chroma}>
         <div style={{ position: 'absolute', inset: '22px 24px', display: 'flex', flexDirection: 'column', color: INK }}>
           <h3 style={{ margin: '4px 0 14px', fontFamily: SERIF, fontWeight: 400, fontSize: headSize, lineHeight: 1.05, letterSpacing: '-0.01em', textWrap: 'balance' }}>
             {name}

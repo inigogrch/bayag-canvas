@@ -11,18 +11,33 @@ import { rng } from '@/components/envelope/random'
  * crease), only lighter in tone so writing and pictures read, with HTML laid on top.
  */
 export function Sheet({
-  w, h, seed, salt, tone, children, style,
-}: { w: number; h: number; seed: number; salt: string; tone: number; children?: ReactNode; style?: CSSProperties }) {
+  w, h, seed, salt, tone, hue, chroma, wear = 0, children, style,
+}: {
+  w: number
+  h: number
+  seed: number
+  salt: string
+  tone: number
+  /** The paper's own colour, when the card takes it from its pieces: a hue in degrees and how much of it. */
+  hue?: number
+  chroma?: number
+  /** How worn the sheet is, 0 (crisp) to 1: softer corners, a rougher edge, slightly darker paper. */
+  wear?: number
+  children?: ReactNode
+  style?: CSSProperties
+}) {
   const d = useMemo(
-    () => toD(wobblePoints([[0, 0], [w, 0], [w, h], [0, h]], { radius: 2.5, wobble: 0.3, nicks: 0, rand: rng(seed, salt) })),
-    [w, h, seed, salt],
+    () => toD(wobblePoints([[0, 0], [w, 0], [w, h], [0, h]], { radius: 2.5 + wear * 2, wobble: 0.3 + wear * 0.6, nicks: wear * 0.8, rand: rng(seed, salt) })),
+    [w, h, seed, salt, wear],
   )
   const cfg: EnvelopeConfig = {
     ...envelopeConfig,
     seed,
-    paperLightness: tone,
+    paperLightness: tone - wear * 0.02,
+    paperHue: hue ?? envelopeConfig.paperHue,
+    paperChroma: chroma ?? envelopeConfig.paperChroma,
     // A touch of handling at the edges, like a card that has been in an envelope.
-    edgeWear: Math.max(envelopeConfig.edgeWear, 0.12),
+    edgeWear: Math.max(envelopeConfig.edgeWear, 0.12) + wear * 0.25,
     wearCreases: 1,
   }
   return (

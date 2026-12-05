@@ -141,6 +141,7 @@ export function CardsLab({ pool }: { pool: Artwork[] }) {
           <fieldset key={g.title}>
             <legend>{g.title}</legend>
             {g.title === 'Cards' && <Toggle label="Paperclip" checked={cfg.paperclip} onChange={(v) => set('paperclip', v)} />}
+            {g.title === 'Cards' && <Toggle label="Follow the picks (look.config.ts)" checked={cfg.followPicks} onChange={(v) => set('followPicks', v)} />}
             {g.knobs.map((k) => (
               <Row key={k.key} label={k.label} note={k.note} min={k.min} max={k.max} step={k.step} value={cfg[k.key]} onChange={(v) => set(k.key, v)} />
             ))}

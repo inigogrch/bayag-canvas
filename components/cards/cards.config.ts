@@ -6,6 +6,12 @@ export type EnvelopeAfter = 'stay' | 'shrink' | 'slide'
 
 /** Everything that decides how the cards look and spread. The lab at /dev/cards writes these. */
 export interface CardsConfig {
+  /**
+   * Each card takes its look from its own pieces (the rules are in look.config.ts): where the cards
+   * land, each piece's frame, the paper's tint and wear, the seal's ink. Off, every card uses the
+   * seed, layout and art style below.
+   */
+  followPicks: boolean
   seed: number
   layout: SpreadLayout
   artStyle: ArtStyle
@@ -34,6 +40,7 @@ export interface CardsConfig {
 }
 
 export const defaultCardsConfig: CardsConfig = {
+  followPicks: true,
   seed: 1870,
   layout: 'scatter',
   artStyle: 'print',

@@ -12,7 +12,7 @@ Work in your own zone. A change the other zone needs is proposed to its owner, n
 ## Rules that hold everywhere
 
 - Components under `components/` do not fetch or navigate. They render the props they are given and call the actions they are given; the containers do the rest.
-- A card's own colours and fonts arrive as the CSS variables listed in `HANDOVER.md`. The dealt cards do not use them yet: they are plain paper set in Geist and Geist Serif.
+- A card takes its look from its own pieces through `components/cards/look.ts`; the rules are in `look.config.ts`. Bake no per-card colour, frame or layout into a component: add a rule there instead.
 - Nothing shown to a person is an internal id or a raw status word.
 - Errors show the real message. A failed call is never hidden behind made-up content.
 - Every animation has a reduced-motion alternative. Everything clickable works from the keyboard with a visible focus state.
