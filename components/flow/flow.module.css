@@ -1,0 +1,87 @@
+.stage {
+  position: relative;
+  min-height: 100dvh;
+}
+
+.museum {
+  position: absolute;
+  inset: 0;
+}
+
+.overlay {
+  position: fixed;
+  inset: auto var(--space-4) var(--space-4) var(--space-4);
+  display: flex;
+  justify-content: center;
+}
+
+.panel {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: rgba(0, 0, 0, 0.85);
+  overflow: auto;
+}
+
+.panelBody {
+  display: grid;
+  gap: var(--space-4);
+  width: min(480px, 100%);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field input,
+.field textarea {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-1);
+  background: var(--surface);
+}
+
+.thumbs {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumbs img {
+  width: 56px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: var(--radius-1);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-round);
+  background: transparent;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--text);
+  color: var(--ground);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.dim {
+  color: var(--text-dim);
+}

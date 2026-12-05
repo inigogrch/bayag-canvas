@@ -1,0 +1,107 @@
+.tile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-1);
+  background: var(--surface);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile[data-active='true'] {
+  border-color: var(--text);
+}
+
+.tile[data-picked='true'] {
+  outline: 3px solid var(--text);
+  outline-offset: -3px;
+}
+
+.tile[data-can-pick='false'][data-picked='false'] img {
+  opacity: 0.5;
+}
+
+.pickNumber {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  min-width: 28px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-round);
+  background: var(--text);
+  color: var(--ground);
+  font-weight: 600;
+}
+
+.placeholder {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-1);
+  background: var(--surface);
+}
+
+.label {
+  margin: 0;
+  color: var(--text);
+}
+
+.label .dim {
+  color: var(--text-dim);
+}
+
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+}
+
+.trayList {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trayList img {
+  width: 40px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: var(--radius-1);
+}
+
+.button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-round);
+  background: transparent;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--text);
+  color: var(--ground);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.status {
+  padding: var(--space-4);
+  color: var(--text-dim);
+}

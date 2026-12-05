@@ -1,0 +1,100 @@
+/* The card reads only its own CSS variables for colour and type. */
+.scene {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.face {
+  display: grid;
+  gap: var(--space-3);
+  min-height: 360px;
+  padding: var(--space-6);
+  border-radius: var(--radius-2);
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+.face h2,
+.face h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+}
+
+.pieces,
+.swatches,
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pieces img {
+  width: 72px;
+  height: 90px;
+  object-fit: cover;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-round);
+}
+
+.primarySwatch { background: var(--color-primary); }
+.accentSwatch { background: var(--color-accent); }
+.support1 { background: var(--color-support-1); }
+.support2 { background: var(--color-support-2); }
+.support3 { background: var(--color-support-3); }
+
+.traits li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-round);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-round);
+  background: transparent;
+  cursor: pointer;
+}
+
+.faceButton {
+  justify-self: start;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-round);
+  background: transparent;
+  cursor: pointer;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* The sender's own lines, beside the note. */
+.message {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-primary);
+  font-style: italic;
+}

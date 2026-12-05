@@ -1,0 +1,165 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { sampleArtwork, sampleArtworks } from '@/tests/fixtures/artworks'
+import { sampleCard, sampleCardWithoutReading } from '@/tests/fixtures/card'
+import type { FlowActions, FlowView } from '@/lib/contracts/flow'
+import { flowConfig } from './flow/flow.config'
+import { ArtTile } from './museum/ArtTile'
+import { PickTray } from './museum/PickTray'
+import { MuseumStatus } from './museum/MuseumStatus'
+import { CardDetails } from './flow/CardDetails'
+import { MakingMoment } from './flow/MakingMoment'
+import { FlowStage } from './flow/FlowStage'
+import { CardScene } from './card/CardScene'
+
+afterEach(cleanup)
+
+// Components render under Vitest without the framework's font loader.
+vi.mock('next/font/google', () => {
+  throw new Error('components must not import next/font')
+})
+
+const noop = () => {}
+
+describe('ArtTile', () => {
+  it('spreads controls on its root button', () => {
+    const onClick = vi.fn()
+    render(<ArtTile artwork={sampleArtwork(1)} picked={false} pickNumber={null} canPick active={false} controls={{ onClick, tabIndex: -1 }} />)
+    const button = screen.getByRole('button', { name: 'Harbour at first light, Ines Calder' })
+    expect(button.getAttribute('tabindex')).toBe('-1')
+    fireEvent.click(button)
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+})
+
+describe('PickTray', () => {
+  it('disables the main button with no picks', () => {
+    render(<PickTray picks={[]} max={5} notice={null} onRemove={noop} onClear={noop} onMakeCard={noop} />)
+    expect(screen.getByRole('button', { name: /make my card/i })).toBeDisabled()
+  })
+
+  it('calls its handlers and shows the notice', () => {
+    const onRemove = vi.fn()
+    const onMakeCard = vi.fn()
+    render(<PickTray picks={sampleArtworks(2)} max={5} notice="Only five" onRemove={onRemove} onClear={noop} onMakeCard={onMakeCard} />)
+    fireEvent.click(screen.getByRole('button', { name: /remove gilded box with cranes/i }))
+    expect(onRemove).toHaveBeenCalledWith('met-2')
+    fireEvent.click(screen.getByRole('button', { name: /make my card/i }))
+    expect(onMakeCard).toHaveBeenCalledOnce()
+    expect(screen.getByRole('status').textContent).toContain('Only five')
+  })
+})
+
+describe('MuseumStatus', () => {
+  it('shows the real error and a retry', () => {
+    const onRetry = vi.fn()
+    render(<MuseumStatus status="error" message="The catalog is empty" onRetry={onRetry} />)
+    expect(screen.getByText('The catalog is empty')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(onRetry).toHaveBeenCalledOnce()
+  })
+})
+
+describe('CardDetails', () => {
+  it('has labelled, length-capped inputs for the names and the lines, and submits', () => {
+    const onFromChange = vi.fn()
+    const onMessageChange = vi.fn()
+    const onSubmit = vi.fn()
+    render(
+      <CardDetails picks={sampleArtworks(1)} from="" to="" message="" onFromChange={onFromChange} onToChange={noop}
+        onMessageChange={onMessageChange} onSubmit={onSubmit} onBack={noop} />,
+    )
+    const from = screen.getByLabelText(/from/i)
+    expect(from).toHaveAttribute('maxlength', String(flowConfig.nameMaxLength))
+    expect(screen.getByLabelText(/for/i)).toHaveAttribute('maxlength', String(flowConfig.nameMaxLength))
+    const message = screen.getByLabelText(/your own/i)
+    expect(message).toHaveAttribute('maxlength', String(flowConfig.messageMaxLength))
+    fireEvent.change(from, { target: { value: 'Ana' } })
+    expect(onFromChange).toHaveBeenCalledWith('Ana')
+    fireEvent.change(message, { target: { value: 'Hello' } })
+    expect(onMessageChange).toHaveBeenCalledWith('Hello')
+    fireEvent.click(screen.getByRole('button', { name: /make the card/i }))
+    expect(onSubmit).toHaveBeenCalledOnce()
+  })
+})
+
+describe('MakingMoment', () => {
+  it('shows the real error with a retry', () => {
+    const onRetry = vi.fn()
+    render(<MakingMoment picks={sampleArtworks(1)} from="" to="" error="The server is down" onRetry={onRetry} onBack={noop} />)
+    expect(screen.getByText('The server is down')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(onRetry).toHaveBeenCalledOnce()
+  })
+
+  it('offers a way back while the card is being made and after it failed', () => {
+    const onBack = vi.fn()
+    const { rerender } = render(<MakingMoment picks={sampleArtworks(1)} from="" to="Sam" error={null} onRetry={noop} onBack={onBack} />)
+    fireEvent.click(screen.getByRole('button', { name: /back/i }))
+    rerender(<MakingMoment picks={sampleArtworks(1)} from="" to="Sam" error="The server is down" onRetry={noop} onBack={onBack} />)
+    fireEvent.click(screen.getByRole('button', { name: /back/i }))
+    expect(onBack).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('CardScene', () => {
+  it('puts the card variables on its root, shows the face for the fold state and calls the fold handlers', () => {
+    const onOpen = vi.fn()
+    const onFlip = vi.fn()
+    const card = sampleCard()
+    const { rerender, container } = render(
+      <CardScene card={card} fold="closed" reading={{ status: 'ready' }} onOpen={onOpen} onClose={noop} onFlip={onFlip} onRetryReading={noop} />,
+    )
+    const root = container.firstElementChild as HTMLElement
+    expect(root.style.getPropertyValue('--color-ground')).toBe('#0E1520')
+    expect(root.style.getPropertyValue('--color-support-3')).toBe('#C8B27A')
+    expect(root.style.getPropertyValue('--font-heading')).toBe('var(--font-fraunces)')
+    expect(screen.getByText('Cool water, warm gold')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /open the card/i }))
+    expect(onOpen).toHaveBeenCalledOnce()
+
+    rerender(<CardScene card={card} fold="open" reading={{ status: 'ready' }} onOpen={onOpen} onClose={noop} onFlip={onFlip} onRetryReading={noop} />)
+    expect(screen.getByText(card.reading!.text)).toBeInTheDocument()
+    expect(screen.getByText(card.message!)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /turn it over/i }))
+    expect(onFlip).toHaveBeenCalledOnce()
+  })
+
+  it('shows a failed reading with a retry', () => {
+    const onRetryReading = vi.fn()
+    render(<CardScene card={sampleCardWithoutReading()} fold="open" reading={{ status: 'failed', message: 'The model timed out' }} onOpen={noop} onClose={noop} onFlip={noop} onRetryReading={onRetryReading} />)
+    expect(screen.getByText('The model timed out')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(onRetryReading).toHaveBeenCalledOnce()
+  })
+})
+
+describe('FlowStage', () => {
+  const actions = Object.fromEntries(
+    ['removePick', 'clearPicks', 'startCard', 'setFrom', 'setTo', 'setMessage', 'backToPicking', 'backToDetails', 'makeCard', 'retryReading', 'openCard', 'closeCard', 'flipCard', 'backToMuseum', 'startOver'].map((k) => [k, vi.fn()]),
+  ) as unknown as FlowActions
+  const view: FlowView = {
+    step: 'details', picks: sampleArtworks(1), maxPicks: 5, pickNotice: null, from: '', to: '', message: '',
+    card: null, shareUrl: null, cardError: null, reading: { status: 'idle' }, fold: 'closed', actions,
+  }
+
+  it('always places the museum and renders the current step', () => {
+    render(<FlowStage view={view} museum={<div>the grid</div>} />)
+    expect(screen.getByText('the grid')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /back to the museum/i }))
+    expect(actions.backToPicking).toHaveBeenCalledOnce()
+  })
+
+  it('goes back to the details from the making step', () => {
+    render(<FlowStage view={{ ...view, step: 'making' }} museum={<div>the grid</div>} />)
+    fireEvent.click(screen.getByRole('button', { name: /back/i }))
+    expect(actions.backToDetails).toHaveBeenCalledOnce()
+  })
+
+  it('shows the link to the finished card', () => {
+    const shareUrl = 'http://localhost/c/abc'
+    render(<FlowStage view={{ ...view, step: 'card', card: sampleCard(), shareUrl }} museum={<div>the grid</div>} />)
+    expect(screen.getByLabelText(/link to this card/i)).toHaveValue(shareUrl)
+  })
+})

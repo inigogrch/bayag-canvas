@@ -33,7 +33,7 @@ components/      yours    Markup, CSS and motion. One folder per area.
   flow/                   FlowStage (the root of everything on screen), CardDetails, MakingMoment, flow.config.ts
   card/                   CardScene, CardCover, CardInside, CardBack, card.motion.ts
 styles/          yours    tokens.css, fonts.ts, motion.ts
-content/         yours    reading-voice.md: how the written note should sound
+content/         yours    reading-voice.ts: how the written note should sound; copy.ts: the engine's messages
 app/dev/         yours    The bench: every component in every state, with sample data
 
 containers/      engine   Stateful wiring: the grid mechanics, the flow
@@ -52,7 +52,7 @@ scripts/ data/ public/art/   engine   The generated catalog and its thumbnails
 4. **The grid places tiles for you.** Each tile is rendered into a box the engine has already sized and positioned. A tile fills its box. Tile size and gap are numbers in `components/museum/museum.config.ts`.
 5. **The card's colours and fonts arrive as CSS variables** on the card's root: `--color-ground`, `--color-ink`, `--color-primary`, `--color-accent`, `--color-support-1` to `--color-support-3`, `--font-heading`, `--font-body`. Bake no colour or typeface into the card.
 6. **Feel is yours to tune.** Drag friction, wheel speed and how long the making moment lasts at minimum are in `museum.config.ts` and `flow.config.ts`. Card timings and easings are in `card.motion.ts`.
-7. **The note's voice is yours.** `content/reading-voice.md` is read into the model's instructions: tone, length, what to talk about. The engine adds the rules that keep it honest (describe what is visible, take facts only from the museum record) and checks the result.
+7. **The note's voice is yours.** The string exported by `content/reading-voice.ts` is read into the model's instructions: tone, length, what to talk about. The engine adds the rules that keep it honest (describe what is visible, take facts only from the museum record) and checks the result.
 
 ## The data you will render
 
@@ -60,7 +60,9 @@ scripts/ data/ public/art/   engine   The generated catalog and its thumbnails
 
 - `id`, `title`, `artist`, `artistDisplayBio`, `dateText`, `dateStart`, `dateEnd`
 - `culture`, `medium`, `classification`, `department`, `tags`
-- `thumb` (the small local image used in the grid), `imageSmall` (about 600 px, good for the card), `imageLarge` (the original), `width`, `height`
+- `thumb`: the local image (480 px wide) used by the grid and the card; the only image to put in an `<img>`
+- `imageSmall` (about 600 px) and `imageLarge` (the original) are museum URLs: links to larger views, never an image source
+- `width`, `height`: the piece's pixel size
 - `colors`: its dominant colours, taken from its pixels, most prominent first. Useful as a placeholder while the image loads.
 - `museumUrl`: the piece's page at the museum
 
@@ -74,6 +76,7 @@ Any text field can be `null`. Many works have no named artist.
 - `reading`: `name` (a short name for this taste), `text` (the written note), `traits` (three to five words for the visual style). `null` if the model call failed; `view.reading` then carries the real error message and a retry action.
 - `fonts`: a heading and body pairing from the curated list of eight
 - `from`, `to`: the names entered in the details step, or `null`
+- `message`: the sender's own lines from the details step, or `null`
 
 ## What the engine guarantees at each step
 

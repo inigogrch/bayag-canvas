@@ -9,3 +9,8 @@ out
 next-env.d.ts
 coverage
 .DS_Store
+/build
+.vercel
+*.pem
+npm-debug.log*
+.pnpm-debug.log*

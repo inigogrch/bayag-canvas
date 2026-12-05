@@ -1,0 +1,42 @@
+/* Design tokens. Dark base: the page ground is true black with paper-white text. */
+:root {
+  color-scheme: dark;
+
+  --ground: #000000;
+  --text: #f4f1ea;
+  --text-dim: #a39e94;
+  --hairline: rgba(244, 241, 234, 0.16);
+  --surface: #121212;
+  --focus: #f4f1ea;
+  --danger: #ff8a7a;
+
+  --font-ui: var(--font-geist), system-ui, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-1: 4px;
+  --radius-2: 8px;
+  --radius-3: 16px;
+  --radius-round: 999px;
+
+  --duration-fast: 120ms;
+  --duration-base: 240ms;
+  --duration-slow: 480ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}
