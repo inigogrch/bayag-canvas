@@ -1,8 +1,26 @@
 # Bayag Canvas
 
-Walk an endless museum of public-domain art, pick up to five pieces that resonate with you, and get a personal card made from them: your pieces, a palette taken from them, and a short written reading.
+Wander an endless museum wall, pick up to five pieces for someone, and send them a card made from those pieces.
 
-Start with `HANDOVER.md`: who owns what, where to work, and how the two sides connect.
+**Live:** https://bayag-canvas.vercel.app
+
+![The museum wall: public-domain pieces from the Met on black, three of them picked](docs/wall.jpg)
+
+## What it does
+
+1. **The wall.** 1,556 public-domain works from the Metropolitan Museum of Art, on an endless wall you can drag, scroll and zoom. Click a piece to pick it, up to five.
+2. **Make the card.** Say who it is from and who it is for, and add a few lines of your own if you like. All optional.
+3. **The card.** An envelope opens and deals out a note card and one card for each piece. The note has a name for the selection, a short reading of its taste and art style, the palette taken from the pieces, and the span of years they cover.
+4. **Send it.** Every card has its own link. Whoever opens it sees the same envelope and the same cards.
+
+![An opened card: the note "Silk, Shine and Swirl" beside three museum-label cards](docs/card.jpg)
+
+## How it works
+
+- **The pieces** come from a catalog that is built ahead of time and kept in this repo, with a local image for each piece. The running app never calls the Met.
+- **The palette** is taken from the pixels of the chosen pieces by code. No colour on a card is invented.
+- **The note** is written by Claude (`claude-opus-5-5`), which is shown the chosen images and their museum records. It may describe what is visible; any fact about a work has to come from its record. Names typed by the sender are never sent to the model.
+- **The link is the card.** The pieces, the names, the sender's lines and the note are packed into the address, so nothing is stored on a server.
 
 ## Run it
 
@@ -11,9 +29,11 @@ You need Node 22 or later. pnpm comes through corepack, pinned in `package.json`
 ```
 corepack enable
 pnpm install
-cp .env.example .env.local   # add ANTHROPIC_API_KEY for the written reading
+cp .env.example .env.local   # then put your Anthropic key after ANTHROPIC_API_KEY=
 pnpm dev                     # http://localhost:3000
 ```
+
+Without a key the app still works: the card is made without its note and says why.
 
 Checks:
 
@@ -24,4 +44,21 @@ pnpm test
 pnpm build
 ```
 
-The pieces come from the catalog in `data/catalog/met-highlights.json` and the thumbnails in `public/art/`. Until the catalog is built, the museum has nothing to show. `pnpm catalog:fetch` collects records from the Met slowly into `.cache/met/`; `pnpm catalog:build` turns that cache into the catalog without touching the network. The running app never calls the Met.
+## The catalog
+
+The catalog is `data/catalog/met-highlights.json` with one image per piece in `public/art/`. Two scripts rebuild it:
+
+- `pnpm catalog:fetch` collects the Met's highlighted works into `.cache/met/`, one request at a time. The Met's bot protection blocks bursts, so this is slow on purpose and safe to stop and rerun.
+- `pnpm catalog:build` turns that cache into the catalog without touching the network: it keeps public-domain works that have an image, makes a 480 px image for each, and records its size and dominant colours.
+
+## Deploying
+
+The app runs on Vercel from the `main` branch. It needs one setting, `ANTHROPIC_API_KEY`, in the project's environment variables. Use the production address rather than a preview link: previews sit behind a login, and the note route fetches the app's own images.
+
+## Where things are
+
+`HANDOVER.md` describes the three pages, which folders belong to the engine and which to the design, how the two connect, and what is still open. `AGENTS.md` is the short version for coding agents. `/dev` is a bench that shows the components with sample data, and `lab/` holds standalone tools used to tune the envelope.
+
+## Credits
+
+Built by Benjamin and Prayag at the Northstar Hackathon, 5 December 2026. The artworks and their records come from the Metropolitan Museum of Art's Open Access collection; every piece shown is in the public domain.

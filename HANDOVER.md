@@ -10,7 +10,9 @@ People wander an endless wall of public-domain artworks from the Met and pick up
 
 1. **The wall, `/`.** `app/page.tsx` reads the whole catalog on the server and hands a trimmed list to `containers/MuseumWall.tsx`, which renders `components/museum/MuseumCanvas.tsx` and `CreateBar`. Picks (up to five) and the place on the wall are kept in the browser's session storage.
 2. **Making the card, `/create?pieces=a,b,c`.** `containers/CreateCard.tsx` shows the picks, asks for the optional names and lines, then calls the engine twice: `POST /api/card` builds the card, `POST /api/card/reading` asks Claude for the name and note. It waits at least `flowConfig.minMakingMs`, then goes to the card's link. If the note fails it shows the real message, a retry, and a way to open the card without the note.
-3. **The card, `/c/<link>`.** `containers/SharedCard.tsx` rebuilds the card from the link and renders the card step of `components/flow/FlowStage.tsx`: the envelope on the table, opening onto the folding card, with the link and the way back to the museum. The sender and the person they send it to see the same page.
+3. **The card, `/c/<link>`.** `containers/SharedCard.tsx` rebuilds the card from the link and renders the card step of `components/flow/FlowStage.tsx`: the envelope on the table, which opens and deals out a note card and a card for each piece (`components/cards/`), with the link, two ways to send it, and the way back to the museum. The sender and the person they send it to see the same page.
+
+Live at https://bayag-canvas.vercel.app. The earlier address, https://museum-card.vercel.app, still works and must stay attached: cards made before the rename carry it in their links.
 
 The link itself carries the card (pieces, names, the sender's lines, the note), so nothing is stored anywhere.
 
@@ -49,11 +51,12 @@ engine (Benjamin)
 
 1. **The routes.** `POST /api/card` takes `{ pieces, from?, to?, message? }` and returns a `TasteCard` with no note yet. `POST /api/card/reading` takes `{ pieces }` and returns `{ reading, fonts }`. Errors come back as `{ error: { message } }` with a message meant to be shown. The shapes and their checks are in `lib/contracts/api.ts`.
 2. **The link.** `encodeCardPayload(card)` from `lib/card/link.ts` turns a finished card into the last part of `/c/<link>`.
-3. **The card step.** `SharedCard` hands `FlowStage` a `view` whose step is `card`. What is live in it: `view.card` (never null), `view.fold` (`closed`, `open`, `back`), `view.reading` (`ready`, `pending` during a retry, or `failed` with the real message), `view.shareUrl` (this page's address) and the actions `openCard`, `closeCard`, `flipCard`, `retryReading`, `backToMuseum` and `startOver` (both go to the wall). The other steps and actions of `FlowView` belong to an earlier one-page flow that no page uses now.
-4. **The card's colours and fonts arrive as CSS variables.** `CardScene` keeps `style={cardVars(card)}` on its root: `--color-ground`, `--color-ink`, `--color-primary`, `--color-accent`, `--color-support-1` to `--color-support-3`, `--font-heading`, `--font-body`. Bake no colour or typeface into the card. The card is dark by default; `flowConfig.cardGround` switches it to light.
-5. **The fold.** The open card is two card widths wide: the cover swings out to the left of the inside page. `card.motion.ts` holds the choreography; its variants are told where the parts really are (`coverOpen`, `turned`) and whether motion is reduced, so a second press mid-movement does not stall the card.
-6. **The note's voice.** `content/reading-voice.ts` is read into the model's instructions: tone, length, what to talk about. The engine adds the rules that keep it honest (describe what is visible, take facts only from the museum record) and checks the result loosely. Names typed by the sender are never sent to the model.
-7. **Copy.** The engine reads a few lines from `content/copy.ts` (`errors.*`, `sharedCard.*`). Reword them freely; keep the keys.
+3. **The card step.** `SharedCard` hands `FlowStage` a `view` whose step is `card`. What is live in it: `view.card` (never null), `view.fold` (`closed`, `open`, `back`), `view.reading` (`ready`, `pending` during a retry, or `failed` with the real message), `view.shareUrl` (this page's address) and the actions `openCard`, `closeCard`, `flipCard`, `retryReading`, `backToMuseum` (to the wall, picks kept) and `startOver` (forgets the picks and loads the wall fresh, so a new run starts clean). The other steps and actions of `FlowView` belong to an earlier one-page flow that no page uses now.
+4. **The card's colours and fonts arrive as CSS variables.** `CardSpread` (the dealt cards) keeps `style={cardVars(card)}` on its root, as the folding card did: `--color-ground`, `--color-ink`, `--color-primary`, `--color-accent`, `--color-support-1` to `--color-support-3`, `--font-heading`, `--font-body`. Bake no colour or typeface into the card. The card is dark by default; `flowConfig.cardGround` switches it to light.
+5. **Sending.** `components/flow/ShareLinks.tsx` sits in the card step's footer: the link in a field, Copy link, and Share where the device has a share sheet. Its wording is in `content/copy.ts` under `share`. Restyle it freely; keep its two props (`url`, `card`).
+6. **The folding card.** `components/card/` holds an earlier single card that opens, folds and flips. No page uses it since the envelope began dealing separate cards; only the bench shows it. Keep it or remove it.
+7. **The note's voice.** `content/reading-voice.ts` is read into the model's instructions: tone, length, what to talk about. The engine adds the rules that keep it honest (describe what is visible, take facts only from the museum record) and checks the result loosely. Names typed by the sender are never sent to the model.
+8. **Copy.** The engine reads a few lines from `content/copy.ts` (`errors.*`, `sharedCard.*`, `share.*`). Reword them freely; keep the keys.
 
 ## The data
 
@@ -93,7 +96,7 @@ Deployed, the same key goes in the host's environment variables. Use the product
 
 - Stay in your side's folders (above). Propose changes to the other side rather than making them.
 - Do not change `lib/contracts/` or a component's prop types without both people agreeing.
-- Keep `style={cardVars(card)}` on the card's root, and use each piece's `thumb` for every image.
+- Keep `style={cardVars(card)}` on the root of whatever shows a card, and use each piece's `thumb` for every image.
 - Animate with `motion` (`motion/react`). Give every animation a reduced-motion alternative. Everything clickable works from the keyboard with a visible focus state.
 - Never show an internal id, a raw status word or a raw negative year to a person.
 - This project runs a recent Next.js that differs from older versions. Read the guide under `node_modules/next/dist/docs/` before writing page, route or config code.
@@ -111,14 +114,13 @@ Deployed, the same key goes in the host's environment variables. Use the product
 ## Open
 
 For Prayag:
-- Inside the envelope the card is cut off at the bottom: the note's last lines, and the facts on the back.
-- At phone width the open envelope scales down until the card's text is very small.
-- Closing the card also re-seals the envelope. Keep or change.
-- Sharing: the card step shows the link in a field. A copy button, the phone's share sheet and an "email this card" link that opens the sender's own mail app would all work from `view.shareUrl` with no service behind them.
-- Stand-ins left from the one-page flow that no page uses: `FlowStage`'s museum, details and making branches, `ArtTile`, `TilePlaceholder`, `PieceLabel`, `PickTray`. Only the bench renders them.
+- At phone width the dealt cards scale down until the note's text is very small.
+- The envelope's seal still reads "The Museum Card" (`content/envelope-copy.ts`, `sealRing`), with an M at its centre. The app is now called Bayag Canvas; the lettering is part of the artwork, so it was left alone.
+- The share controls and the footer of the card step are plain. Restyle them.
+- Stand-ins left from the first one-page flow that no page uses: `FlowStage`'s museum, details and making branches, `ArtTile`, `TilePlaceholder`, `PieceLabel`, `PickTray`, and the folding card in `components/card/`. Only the bench renders them.
 
 For Benjamin:
-- Deploying, and the key in the host's settings.
+- The opening animation stutters on phones. A fix is in progress that draws the paper and ink textures once instead of on every frame; it changes `components/envelope/` and `components/cards/` without changing the look.
 - `/api/artworks` is unused now that the wall reads the catalog on the server. Remove it or keep it for a later search.
-- The note route is open to anyone who has the address.
-- Sending the link by email from the app would need a sending service and a verified domain. Not built.
+- The note route is open to anyone who has the address. Spending is capped by the Anthropic account's credit.
+- Cards are not stored. Short links, a code to scan, or a record of cards made would need a small database.
