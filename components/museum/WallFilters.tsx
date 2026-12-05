@@ -2,20 +2,35 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { copy } from '@/content/copy'
-import { kindChoices, museumChoices, type KindChoice, type MuseumChoice, type WallChoice } from '@/lib/art/wall-filter'
+import { colorChoices, kindChoices, museumChoices, type ColorChoice, type KindChoice, type MuseumChoice, type WallChoice } from '@/lib/art/wall-filter'
 import styles from './wallFilters.module.css'
 
 export interface WallFiltersProps {
   choice: WallChoice
   museums: ReadonlySet<MuseumChoice> // the museum choices that have pieces; the rest are shown disabled
   kinds: ReadonlySet<KindChoice> // the type choices that have pieces in the chosen museum
+  colors: ReadonlySet<ColorChoice> // the colour choices that have pieces in the chosen museum and type
   onMuseumChange(museum: MuseumChoice): void
   onKindChange(kind: KindChoice): void
+  onColorChange(color: ColorChoice): void
+}
+
+// What each colour dot is filled with: a rainbow for all colours, else one colour that stands for the family.
+const colorDots: Record<ColorChoice, string> = {
+  any: 'conic-gradient(#d8434f, #d9a32e, #4f9a5c, #3f7fc1, #7b55b8, #d8434f)',
+  red: '#c8384e',
+  orange: '#a8642a',
+  gold: '#d6aa2c',
+  green: '#3e8a68',
+  blue: '#4a5bb0',
+  dark: '#141210',
+  light: '#efe8d8',
 }
 
 /*
  * The wall's filters as one sentence over the top of the wall: "Showing every type of art from
- * both museums". Each underlined phrase opens a small menu below it.
+ * both museums in all colours". Each underlined phrase, and the colour dot that ends it, opens a
+ * small menu below it.
  *
  * Decided from a prototype (/proto/wall-filters, since deleted):
  * - Chosen: the sentence. It reads like a gallery placard and keeps the wall almost free of controls.
@@ -26,8 +41,8 @@ export interface WallFiltersProps {
  *   wordmark (lighter, but still all ten options on screen); one Filter button with a menu (cleanest,
  *   but hid the current choice behind a click and felt like an app, not a gallery).
  */
-export function WallFilters({ choice, museums, kinds, onMuseumChange, onKindChange }: WallFiltersProps) {
-  const [open, setOpen] = useState<'kind' | 'museum' | null>(null)
+export function WallFilters({ choice, museums, kinds, colors, onMuseumChange, onKindChange, onColorChange }: WallFiltersProps) {
+  const [open, setOpen] = useState<'kind' | 'museum' | 'color' | null>(null)
   const root = useRef<HTMLParagraphElement>(null)
   const { wallFilters: words } = copy
 
@@ -61,6 +76,17 @@ export function WallFilters({ choice, museums, kinds, onMuseumChange, onKindChan
         options={museumChoices.map((m) => ({ value: m, text: words.museums[m], disabled: !museums.has(m) }))}
         value={choice.museum}
         onChange={(m) => onMuseumChange(m as MuseumChoice)}
+      />{' '}
+      {words.in}{' '}
+      <Phrase
+        label={words.colorGroup}
+        text={words.colorPhrases[choice.color]}
+        dot={colorDots[choice.color]}
+        open={open === 'color'}
+        onOpenChange={(next) => setOpen(next ? 'color' : null)}
+        options={colorChoices.map((c) => ({ value: c, text: words.colors[c], disabled: !colors.has(c), dot: colorDots[c] }))}
+        value={choice.color}
+        onChange={(c) => onColorChange(c as ColorChoice)}
       />
     </p>
   )
@@ -69,16 +95,17 @@ export function WallFilters({ choice, museums, kinds, onMuseumChange, onKindChan
 interface PhraseProps {
   label: string
   text: string
+  dot?: string // shows a round dot of this fill in place of the words, which stay for screen readers and as a tooltip
   open: boolean
   onOpenChange(open: boolean): void
-  options: { value: string; text: string; disabled: boolean }[]
+  options: { value: string; text: string; disabled: boolean; dot?: string }[]
   value: string
   onChange(value: string): void
 }
 
 // One underlined phrase and its menu. The menu is a group of native radios: the arrow keys move the
 // choice (and the wall follows), a click, Enter or Escape closes it and hands focus back to the phrase.
-function Phrase({ label, text, open, onOpenChange, options, value, onChange }: PhraseProps) {
+function Phrase({ label, text, dot, open, onOpenChange, options, value, onChange }: PhraseProps) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const current = useRef<HTMLInputElement>(null)
@@ -97,13 +124,23 @@ function Phrase({ label, text, open, onOpenChange, options, value, onChange }: P
       <button
         ref={trigger}
         type="button"
-        className={styles.choice}
+        className={dot ? styles.dotChoice : styles.choice}
+        title={dot ? text : undefined}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => onOpenChange(!open)}
       >
-        {text}
-        <span className={styles.caret} aria-hidden="true">▾</span>
+        {dot ? (
+          <>
+            <span className={styles.dot} style={{ background: dot }} aria-hidden="true" />
+            <span className={styles.visuallyHidden}>{text}</span>
+          </>
+        ) : (
+          <>
+            {text}
+            <span className={styles.caret} aria-hidden="true">▾</span>
+          </>
+        )}
       </button>
       {open && (
         <span id={id} className={styles.menu} onKeyDown={(e) => (e.key === 'Escape' || e.key === 'Enter') && close()}>
@@ -122,7 +159,14 @@ function Phrase({ label, text, open, onOpenChange, options, value, onChange }: P
                   // A click (not an arrow key) chooses and closes.
                   onClick={(e) => e.detail > 0 && close()}
                 />
-                {o.text}
+                {o.dot ? (
+                  <span className={styles.dotted}>
+                    <span className={styles.dot} style={{ background: o.dot }} aria-hidden="true" />
+                    {o.text}
+                  </span>
+                ) : (
+                  o.text
+                )}
                 <span className={styles.check} aria-hidden="true">✓</span>
               </label>
             ))}

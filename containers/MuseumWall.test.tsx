@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { MuseumCanvasProps } from '@/components/museum/MuseumCanvas'
+import { forgetPicks } from '@/lib/picks'
 import { sampleArtwork, sampleMomaArtwork } from '@/tests/fixtures/artworks'
 import { MuseumWall } from './MuseumWall'
 
@@ -29,7 +30,7 @@ const metOnly = pieces.filter((p) => p.source === 'met')
 const onWall = () => within(screen.getByRole('list', { name: 'Wall' })).getAllByRole('button').map((b) => b.textContent)
 const picks = () => within(screen.getByRole('region', { name: 'Your picks' })).getAllByRole('button', { name: /^Remove/ }).map((b) => b.getAttribute('aria-label'))
 
-// The filters read as a sentence, "Showing {type} from {museum}", whose two phrases open menus.
+// The filters read as a sentence, "Showing {type} from {museum} in {colour}", whose three blanks open menus.
 const sentence = () => screen.getByText((_, el) => el?.tagName === 'P' && Boolean(el.textContent?.startsWith('Showing')))
 const said = () => sentence().textContent?.replace(/▾/g, '')
 const phrase = (which: 'kind' | 'museum') => within(sentence()).getAllByRole('button')[which === 'kind' ? 0 : 1]
@@ -45,7 +46,7 @@ describe('MuseumWall', () => {
   it('shows both museums at first, narrows the wall to one, and keeps picks from the other in the create bar', async () => {
     const user = userEvent.setup()
     render(<MuseumWall pieces={pieces} />)
-    expect(said()).toBe('Showing every type of art from both museums')
+    expect(said()).toBe('Showing every type of art from both museums in all colours')
     expect(onWall()).toHaveLength(6)
     await user.tab()
     expect(phrase('kind')).toHaveFocus()
@@ -75,7 +76,7 @@ describe('MuseumWall', () => {
     await choose(user, 'kind', 'Design & objects')
     expect(onWall()).toEqual(['Gilded box with cranes'])
     await choose(user, 'museum', 'MoMA')
-    expect(said()).toBe('Showing every type of art from MoMA')
+    expect(said()).toBe('Showing every type of art from MoMA in all colours')
     expect(onWall()).toHaveLength(3)
   })
 
@@ -86,13 +87,34 @@ describe('MuseumWall', () => {
     first.unmount()
 
     const again = render(<MuseumWall pieces={pieces} />)
-    expect(said()).toBe('Showing every type of art from MoMA')
+    expect(said()).toBe('Showing every type of art from MoMA in all colours')
     again.unmount()
 
     render(<MuseumWall pieces={metOnly} />)
-    expect(said()).toBe('Showing every type of art from both museums')
+    expect(said()).toBe('Showing every type of art from both museums in all colours')
     await user.click(phrase('museum'))
     expect(screen.getByRole('radio', { name: 'MoMA' })).toBeDisabled()
     expect(onWall()).toHaveLength(3)
+  })
+
+  it('narrows by colour with the museum, saves all three, and Start over opens on everything again', async () => {
+    const user = userEvent.setup()
+    const first = render(<MuseumWall pieces={pieces} />)
+    await choose(user, 'museum', 'MoMA')
+    await user.click(within(sentence()).getAllByRole('button')[2])
+    await user.click(screen.getByRole('radio', { name: 'Blue & violet' }))
+    expect(said()).toBe('Showing every type of art from MoMA in blue & violet')
+    expect(onWall()).toEqual(['Night garden with lanterns'])
+    first.unmount()
+
+    const again = render(<MuseumWall pieces={pieces} />)
+    expect(said()).toBe('Showing every type of art from MoMA in blue & violet')
+    expect(onWall()).toEqual(['Night garden with lanterns'])
+    again.unmount()
+
+    forgetPicks()
+    render(<MuseumWall pieces={pieces} />)
+    expect(said()).toBe('Showing every type of art from both museums in all colours')
+    expect(onWall()).toHaveLength(6)
   })
 })

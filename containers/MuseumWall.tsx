@@ -7,12 +7,12 @@ import { CreateBar } from '@/components/museum/CreateBar'
 import { WallFilters } from '@/components/museum/WallFilters'
 import type { Camera, CanvasPiece } from '@/components/museum/canvas'
 import { copy } from '@/content/copy'
-import { availableKinds, availableMuseums, defaultWallChoice, isWallChoice, narrowWall, settleChoice, type WallChoice } from '@/lib/art/wall-filter'
+import { availableColors, availableKinds, availableMuseums, defaultWallChoice, isWallChoice, narrowWall, settleChoice, type WallChoice } from '@/lib/art/wall-filter'
 import { CAMERA_KEY, FILTER_KEY, PICKS_KEY } from '@/lib/picks'
 
 export const MAX_PICKS = 5
 
-// Session storage keeps the picks, the place on the wall and the museum and type chosen across the trip to the details page and back.
+// Session storage keeps the picks, the place on the wall and the museum, type and colour chosen across the trip to the details page and back.
 function read<T>(key: string, check: (value: unknown) => value is T): T | null {
   try {
     const raw = sessionStorage.getItem(key)
@@ -85,13 +85,14 @@ function Wall({ pieces }: { pieces: CanvasPiece[] }) {
     write(CAMERA_KEY, camera)
   }, [])
 
-  // The wall shows only the chosen museum and type; the picks and the create bar keep the full list,
-  // so a pick stays when its museum or type is hidden. A new choice starts the canvas afresh (its tiles
+  // The wall shows only the chosen museum, type and colour; the picks and the create bar keep the full list,
+  // so a pick stays when its museum, type or colour is hidden. A new choice starts the canvas afresh (its tiles
   // and caption belong to the old list) where the visitor was standing. The filters come before the
   // canvas so the keyboard reaches them before the wall's tiles, which never run out.
   const shown = useMemo(() => narrowWall(pieces, choice), [pieces, choice])
   const museums = useMemo(() => availableMuseums(pieces), [pieces])
   const kinds = useMemo(() => availableKinds(pieces, choice.museum), [pieces, choice.museum])
+  const colors = useMemo(() => availableColors(pieces, choice.museum, choice.kind), [pieces, choice.museum, choice.kind])
   function choose(next: WallChoice) {
     setInitialCamera(lastCamera.current)
     setChoice(settleChoice(pieces, next))
@@ -110,11 +111,13 @@ function Wall({ pieces }: { pieces: CanvasPiece[] }) {
         choice={choice}
         museums={museums}
         kinds={kinds}
+        colors={colors}
         onMuseumChange={(museum) => choose({ ...choice, museum })}
         onKindChange={(kind) => choose({ ...choice, kind })}
+        onColorChange={(color) => choose({ ...choice, color })}
       />
       <MuseumCanvas
-        key={`${choice.museum}:${choice.kind}`}
+        key={`${choice.museum}:${choice.kind}:${choice.color}`}
         pieces={shown}
         pickedIds={pickedIds}
         maxPicks={MAX_PICKS}

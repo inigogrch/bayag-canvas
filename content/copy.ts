@@ -7,9 +7,10 @@ export const copy = {
   wallFilters: {
     museumGroup: 'Museum',
     kindGroup: 'Type of art',
-    /** The filters read as one sentence: "Showing {kind} from {museum}". */
+    /** The filters read as one sentence: "Showing {kind} from {museum} in {colour}". */
     showing: 'Showing',
     from: 'from',
+    in: 'in',
     kindPhrases: {
       all: 'every type of art',
       painting: 'paintings',
@@ -30,6 +31,28 @@ export const copy = {
       photograph: 'Photographs',
       object: 'Design & objects',
       textile: 'Textiles & fashion',
+    },
+    colorGroup: 'Colour',
+    /** The colour blank is a dot; these words are read out for it and shown as its tooltip. */
+    colorPhrases: {
+      any: 'all colours',
+      red: 'red & pink',
+      orange: 'orange & brown',
+      gold: 'gold & yellow',
+      green: 'green & teal',
+      blue: 'blue & violet',
+      dark: 'dark tones',
+      light: 'light tones',
+    },
+    colors: {
+      any: 'All colours',
+      red: 'Red & pink',
+      orange: 'Orange & brown',
+      gold: 'Gold & yellow',
+      green: 'Green & teal',
+      blue: 'Blue & violet',
+      dark: 'Dark',
+      light: 'Light',
     },
   },
   picks: {

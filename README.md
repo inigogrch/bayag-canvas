@@ -8,7 +8,7 @@ Wander an endless museum wall, pick up to five pieces for someone, and send them
 
 ## What it does
 
-1. **The wall.** 1,556 public-domain works from the Metropolitan Museum of Art and 1,469 early modern works from the Museum of Modern Art, on an endless wall you can drag, scroll and zoom. A switch at the top shows both museums or one (All · Met · MoMA), and a type-of-art filter narrows the wall to paintings, sculpture, works on paper and so on. Click a piece to pick it, up to five; picks stay when you switch.
+1. **The wall.** 1,556 public-domain works from the Metropolitan Museum of Art and 1,469 early modern works from the Museum of Modern Art, on an endless wall you can drag, scroll and zoom. A switch at the top shows both museums or one (All · Met · MoMA), and a type-of-art filter narrows the wall to paintings, sculpture, works on paper and so on. The controls read as one sentence, and its last blank is a colour dot that opens a menu to narrow the wall to one colour family, such as red & pink, green & teal or dark. Click a piece to pick it, up to five; picks stay when you switch.
 2. **Make the card.** Say who it is from and who it is for, and add a few lines of your own if you like. All optional.
 3. **The card.** An envelope opens and deals out a note card and one card for each piece. The note has a name for the selection, a short reading of its taste and art style, the palette taken from the pieces, and the span of years they cover.
 4. **Send it.** Every card has its own link. Whoever opens it sees the same envelope and the same cards.
