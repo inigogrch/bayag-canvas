@@ -140,6 +140,11 @@ Still open: sending the link by email needs an email-sending service and is not 
 
 ## State of the build
 
-- Landed: this document and the scaffold. Every file named above exists as a plain working stand-in, the bench is at `/dev`, and the shared data shapes are in place. The museum has no pieces yet, so `/` shows only a placeholder until the catalog and the grid land.
-- Being built now on the engine side, in parallel: the catalog of Met pieces; the grid and the flow logic; the card data, the written note and the page a link opens; the card's fold mechanism.
-- `components/card/` receives the fold mechanism from the engine side in one drop. Leave that folder alone until this section says it has landed. Everything else under `components/`, `styles/`, `content/` and `app/dev/` is yours now.
+- Landed: the scaffold and the bench at `/dev`; the catalog (1,556 pieces from the Met's highlights, each with a local image); the card engine (palette, the Claude-written note, and the page a link opens at `/c/...`); the card's fold mechanism; Prayag's envelope and its lab.
+- `components/card/` is yours now, like the rest of `components/`. Two things to know about the fold:
+  - The open card is two card widths wide: the cover swings out to the left of the inside page. Whatever holds `CardScene` has to give it that room, or the cover is hidden or cut off.
+  - The choreography is in `card.motion.ts`. Its variants are told where the parts really are (`coverOpen`, `turned`) and whether motion is reduced, so a second press mid-movement does not stall the card. Keep that when you rewrite the timings.
+- The envelope and the fold now meet: on the card step the envelope wraps the real folding card, not the flat stand-in it was built against. When the envelope opens, the card is in its open state, and its inside page can be taller than the envelope's window, so the note is cut off at the bottom on the bench today. That sizing, and whether the envelope shows the cover or the inside first, is yours to settle.
+- `lab/` is a standalone project with its own dependencies. It is excluded from the app's typecheck and build; run its checks from inside it.
+- In review now: the grid and the flow logic. Until they land, `/` shows a placeholder; the bench shows every component with sample data.
+- Known gap: the page a link opens (`/c/...`) still keeps its frame and wording on the engine side. It will move into a component you can restyle.
