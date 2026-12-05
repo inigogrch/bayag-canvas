@@ -1,9 +1,9 @@
 'use client'
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { memo, useCallback, type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { cell, clampScale, fitInTile, sameRange, visibleCells, wallLayout, zoomAt, type Camera, type CanvasPiece, type CellRange } from './canvas'
-import { museumConfig } from './museum.config'
+import { museumConfig, type Vignette } from './museum.config'
 import styles from './canvas.module.css'
 
 export interface MuseumCanvasProps {
@@ -13,6 +13,19 @@ export interface MuseumCanvasProps {
   initialCamera: Camera | null
   onToggle(id: string): void
   onCameraSettle(camera: Camera): void
+  vignette?: Vignette // defaults to museumConfig.vignette
+}
+
+// The vignette's numbers as the CSS variables canvas.module.css reads.
+function vignetteVars(v: Vignette): CSSProperties {
+  return {
+    '--vx': `${v.sides}px`,
+    '--vy': `${v.topBottom}px`,
+    '--ve': v.edge,
+    '--vm': v.edge + (1 - v.edge) * v.curve,
+    '--vc': v.corners,
+    '--vr': `${v.cornerReach}%`,
+  } as CSSProperties
 }
 
 const DRAG_THRESHOLD = 5 // px a pointer moves before a press becomes a drag
@@ -20,7 +33,7 @@ const KEY_PAN = 160
 
 // An endless wall of pieces in every direction. Drag or scroll to wander, pinch or ⌘-scroll to zoom,
 // tap a piece to pick it. Only the cells on screen are rendered.
-export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onToggle, onCameraSettle }: MuseumCanvasProps) {
+export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onToggle, onCameraSettle, vignette = museumConfig.vignette }: MuseumCanvasProps) {
   const reduceMotion = useReducedMotion() ?? false
   const viewportRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
@@ -311,7 +324,7 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
   }, [range, pieces, layout])
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} style={vignetteVars(vignette)} data-vignette={vignette.on}>
       <div
         ref={viewportRef}
         className={styles.viewport}
@@ -326,6 +339,7 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
         onClickCapture={onClickCapture}
         onKeyDown={onKeyDown}
       >
+        <div className={styles.wall}>
         <div ref={layerRef} className={styles.layer}>
           {cells.map(({ key, col, row, piece }) => {
             const number = picked.get(piece.id) ?? null
@@ -344,7 +358,9 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
             )
           })}
         </div>
+        </div>
       </div>
+      <div className={styles.corners} aria-hidden="true" />
 
       <header className={styles.masthead}>
         <h1 className={styles.wordmark}>Museum Card</h1>

@@ -5,26 +5,61 @@
   background: var(--ground);
 }
 
-/* Soft falls to black at the top and bottom, so the words and the bar stay readable over bright pieces. */
-.root::before,
-.root::after {
-  content: '';
+/*
+ * The wall dissolves into the black ground at every edge: a mask fades the pieces themselves, so
+ * nothing is cut off by a hard line, and the words and the bar stay readable over bright pieces.
+ * The variables are set from museum.config.ts (vignette) on .root.
+ *   --vx, --vy   how far in from the sides / top and bottom the fade reaches
+ *   --ve         how much shows at the very edge (0 black)
+ *   --vm         how much shows halfway through the fade (the curve)
+ */
+.wall {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset: 0;
+  --fade-x: linear-gradient(
+    to right,
+    rgb(0 0 0 / var(--ve)) 0,
+    rgb(0 0 0 / var(--vm)) calc(var(--vx) * 0.5),
+    #000 var(--vx),
+    #000 calc(100% - var(--vx)),
+    rgb(0 0 0 / var(--vm)) calc(100% - var(--vx) * 0.5),
+    rgb(0 0 0 / var(--ve)) 100%
+  );
+  --fade-y: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / var(--ve)) 0,
+    rgb(0 0 0 / var(--vm)) calc(var(--vy) * 0.5),
+    #000 var(--vy),
+    #000 calc(100% - var(--vy)),
+    rgb(0 0 0 / var(--vm)) calc(100% - var(--vy) * 0.5),
+    rgb(0 0 0 / var(--ve)) 100%
+  );
+  -webkit-mask-image: var(--fade-x), var(--fade-y);
+  mask-image: var(--fade-x), var(--fade-y);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.root[data-vignette='false'] .wall {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* The corners sink a little further into black. */
+.corners {
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  height: 120px;
+  background: radial-gradient(
+    ellipse 75% 75% at 50% 50%,
+    rgb(0 0 0 / 0) var(--vr),
+    rgb(0 0 0 / var(--vc)) 100%
+  );
   pointer-events: none;
 }
 
-.root::before {
-  top: 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
-}
-
-.root::after {
-  bottom: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+.root[data-vignette='false'] .corners {
+  display: none;
 }
 
 .masthead,
