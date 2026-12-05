@@ -1,7 +1,9 @@
+import { App } from '@/containers/App'
+
 export default function Home() {
   return (
     <main>
-      <h1>Museum Card</h1>
+      <App />
     </main>
   )
 }

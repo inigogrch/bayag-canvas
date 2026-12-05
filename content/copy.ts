@@ -1,5 +1,9 @@
 // Strings the engine shows to people. Reword freely; keep the keys.
 export const copy = {
+  museum: {
+    label: 'Museum',
+    instructions: 'Drag, scroll or use the arrow keys to look around. Press Enter or Space to pick the piece in focus.',
+  },
   picks: {
     limitReached: 'You can pick up to five pieces. Remove one to choose another.',
   },
