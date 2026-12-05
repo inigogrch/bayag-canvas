@@ -21,6 +21,8 @@ const BH = CARD_HEIGHT + 12 * K
 const FS = Math.round(BW * 0.58)
 const FT = Math.round(BH * 0.55)
 const MARGIN = 24
+/** One shared camera for every flap, so depth reads the same across the folder. Smaller is stronger. */
+const PERSPECTIVE = 950 * K
 
 /** The space the envelope needs once all four flaps lie open. */
 export const ENVELOPE_SIZE = { width: BW + 2 * FS + MARGIN * 2, height: BH + 2 * FT + MARGIN * 2 }
@@ -36,10 +38,10 @@ interface FlapDef {
 }
 
 const FLAPS: FlapDef[] = [
-  { key: 'left', axis: 'Y', closed: 180, z: 11, box: { left: -FS, top: 0, w: FS, h: BH }, origin: { originX: 1 } },
-  { key: 'right', axis: 'Y', closed: -180, z: 12, box: { left: BW, top: 0, w: FS, h: BH }, origin: { originX: 0 } },
-  { key: 'bottom', axis: 'X', closed: 180, z: 13, box: { left: 0, top: BH, w: BW, h: FT }, origin: { originY: 0 } },
-  { key: 'top', axis: 'X', closed: -180, z: 14, box: { left: 0, top: -FT, w: BW, h: FT }, origin: { originY: 1 } },
+  { key: 'left', axis: 'Y', closed: 180, z: 20, box: { left: -FS, top: 0, w: FS, h: BH }, origin: { originX: 1 } },
+  { key: 'right', axis: 'Y', closed: -180, z: 30, box: { left: BW, top: 0, w: FS, h: BH }, origin: { originX: 0 } },
+  { key: 'bottom', axis: 'X', closed: 180, z: 40, box: { left: 0, top: BH, w: BW, h: FT }, origin: { originY: 0 } },
+  { key: 'top', axis: 'X', closed: -180, z: 50, box: { left: 0, top: -FT, w: BW, h: FT }, origin: { originY: 1 } },
 ]
 const OPEN_ORDER: Key[] = ['top', 'bottom', 'right', 'left']
 const closedAngle = (k: Key) => FLAPS.find((f) => f.key === k)!.closed
@@ -196,7 +198,7 @@ export function Envelope({ open, onOpen, to, from, titles, children }: EnvelopeP
 
   return (
     <div className={styles.root} style={{ width: ENVELOPE_SIZE.width, height: ENVELOPE_SIZE.height }}>
-      <motion.div className={styles.folder} style={{ width: BW, height: BH, scale: press, opacity: fade }}>
+      <motion.div className={styles.folder} style={{ width: BW, height: BH, scale: press, opacity: fade, perspective: PERSPECTIVE }}>
         <div
           className={styles.tableShadow}
           style={{ boxShadow: `${px(-lx * dist)} ${px(-ly * dist)} ${px(blur)} rgba(0,0,0,0.75), 0 1px 2px rgba(0,0,0,0.6)` }}
@@ -220,7 +222,7 @@ export function Envelope({ open, onOpen, to, from, titles, children }: EnvelopeP
         </motion.div>
 
         {FLAPS.map((f) => (
-          <Flap key={f.key} def={f} angle={angles[f.key]}>
+          <Flap key={f.key} def={f} angle={angles[f.key]} light={[lx, ly]}>
             {(shade) => (
               <>
                 <div style={{ ...face, filter: flapShadow }}>
@@ -258,26 +260,48 @@ export function Envelope({ open, onOpen, to, from, titles, children }: EnvelopeP
   )
 }
 
-function Flap({ def, angle, children }: { def: FlapDef; angle: MotionValue<number>; children: (shade: MotionValue<number>) => ReactNode }) {
+function Flap({ def, angle, light, children }: { def: FlapDef; angle: MotionValue<number>; light: [number, number]; children: (shade: MotionValue<number>) => ReactNode }) {
+  // A spring overshoots past flat; paper cannot go through the table, so the overshoot becomes
+  // a small rebound off it instead.
+  const shown = useTransform(angle, (a) => (def.closed > 0 ? Math.abs(a) : -Math.abs(a)))
   // Closed flaps stack above the card; once nearly flat they drop beneath it.
-  const z = useTransform(angle, (a) => (Math.abs(a) > 25 ? def.z : 1))
-  const shade = useTransform(angle, (a) => 0.3 * Math.abs(Math.sin((a * Math.PI) / 180)))
+  const z = useTransform(shown, (a) => (Math.abs(a) > 25 ? def.z : 1))
+  const shade = useTransform(shown, (a) => 0.3 * Math.abs(Math.sin((a * Math.PI) / 180)))
+  // While the flap is still over the folder, it casts a soft shadow on what it covered.
+  const lift = useTransform(shown, (a) => {
+    const t = Math.abs(a)
+    return t > 90 ? 0.55 * Math.sin((t * Math.PI) / 180) : 0
+  })
+  const reach = useTransform(lift, (o) => o * 14 * K)
+  const sx = useTransform(reach, (r) => -light[0] * r)
+  const sy = useTransform(reach, (r) => -light[1] * r)
+  const fall = { left: 'to right', right: 'to left', top: 'to bottom', bottom: 'to top' }[def.key]
+  const area: CSSProperties =
+    def.axis === 'X'
+      ? { left: 0, width: BW, height: FT, ...(def.key === 'top' ? { top: 0 } : { bottom: 0 }) }
+      : { top: 0, height: BH, width: FS, ...(def.key === 'left' ? { left: 0 } : { right: 0 }) }
   return (
-    <motion.div
-      className={styles.flap}
-      style={{
-        left: def.box.left,
-        top: def.box.top,
-        width: def.box.w,
-        height: def.box.h,
-        transformPerspective: 1600 * K,
-        zIndex: z,
-        ...def.origin,
-        ...(def.axis === 'X' ? { rotateX: angle } : { rotateY: angle }),
-      }}
-    >
-      {children(shade)}
-    </motion.div>
+    <>
+      <motion.div
+        aria-hidden="true"
+        className={styles.liftShadow}
+        style={{ ...area, zIndex: def.z - 1, opacity: lift, x: sx, y: sy, background: `linear-gradient(${fall}, rgba(0,0,0,0.55), rgba(0,0,0,0.18) 55%, rgba(0,0,0,0))` }}
+      />
+      <motion.div
+        className={styles.flap}
+        style={{
+          left: def.box.left,
+          top: def.box.top,
+          width: def.box.w,
+          height: def.box.h,
+          zIndex: z,
+          ...def.origin,
+          ...(def.axis === 'X' ? { rotateX: shown } : { rotateY: shown }),
+        }}
+      >
+        {children(shade)}
+      </motion.div>
+    </>
   )
 }
 

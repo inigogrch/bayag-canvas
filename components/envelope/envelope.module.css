@@ -33,10 +33,16 @@
   will-change: transform;
 }
 
+.liftShadow {
+  position: absolute;
+  pointer-events: none;
+  filter: blur(6px);
+}
+
 .openButton {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: 60;
   border: 0;
   padding: 0;
   background: transparent;
