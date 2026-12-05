@@ -1,6 +1,8 @@
 import {
   Atkinson_Hyperlegible,
+  Caveat,
   Cormorant_Garamond,
+  Courier_Prime,
   EB_Garamond,
   Fraunces,
   Geist,
@@ -37,12 +39,15 @@ const karla = Karla({ subsets: ['latin'], variable: '--font-karla', preload: fal
 const libreBaskerville = Libre_Baskerville({ subsets: ['latin'], variable: '--font-libre-baskerville', preload: false, display: 'swap' })
 // The envelope's print, not one of the card's pairings.
 const ebGaramond = EB_Garamond({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-eb-garamond', preload: false, display: 'swap' })
+// The cards' typewriter labels and the sender's handwritten lines.
+const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-courier-prime', preload: false, display: 'swap' })
+const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat', preload: false, display: 'swap' })
 const libreFranklin = Libre_Franklin({ subsets: ['latin'], variable: '--font-libre-franklin', preload: false, display: 'swap' })
 
 // Class names to put on <html> so every font variable is defined.
 export const fontVariables = [
   shipporiMincho, ibmPlexSans, zenOldMincho, notoSans, newsreader, sourceSans3, fraunces,
   atkinsonHyperlegible, instrumentSerif, geist, playfairDisplay, cormorantGaramond, karla,
-  libreBaskerville, libreFranklin, ebGaramond,
+  libreBaskerville, libreFranklin, ebGaramond, courierPrime, caveat,
 ].map((font) => font.variable).join(' ')
 

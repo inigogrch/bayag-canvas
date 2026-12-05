@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 import type { FlowView } from '@/lib/contracts/flow'
 import { PickTray } from '@/components/museum/PickTray'
-import { CardScene } from '@/components/card/CardScene'
-import { Envelope, ENVELOPE_SIZE } from '@/components/envelope/Envelope'
-import { FitToSpace } from '@/components/envelope/FitToSpace'
+import { CardSpread } from '@/components/cards/CardSpread'
+import { cardsConfig } from '@/components/cards/cards.config'
 import { CardDetails } from './CardDetails'
 import { MakingMoment } from './MakingMoment'
 import styles from './flow.module.css'
@@ -68,25 +67,13 @@ export function FlowStage({ view, museum }: FlowStageProps) {
       {step === 'card' && view.card && (
         <div className={styles.cardStage}>
           <div className={styles.envelopeSpace}>
-            <FitToSpace width={ENVELOPE_SIZE.width} height={ENVELOPE_SIZE.height} max={1.15}>
-              <Envelope
-                open={view.fold !== 'closed'}
-                onOpen={actions.openCard}
-                to={view.card.to}
-                from={view.card.from}
-                titles={view.card.pieces.map((piece) => piece.title)}
-              >
-                <CardScene
-                  card={view.card}
-                  fold={view.fold}
-                  reading={view.reading}
-                  onOpen={actions.openCard}
-                  onClose={actions.closeCard}
-                  onFlip={actions.flipCard}
-                  onRetryReading={actions.retryReading}
-                />
-              </Envelope>
-            </FitToSpace>
+            <CardSpread
+              card={view.card}
+              readingError={view.reading.status === 'failed' ? view.reading.message : null}
+              open={view.fold !== 'closed'}
+              onOpen={actions.openCard}
+              config={cardsConfig}
+            />
           </div>
           <div className={styles.cardFooter}>
             {view.shareUrl && (
@@ -96,6 +83,16 @@ export function FlowStage({ view, museum }: FlowStageProps) {
               </label>
             )}
             <div className={styles.actions}>
+              {view.reading.status === 'failed' && (
+                <button type="button" className={styles.button} onClick={actions.retryReading}>
+                  Try again
+                </button>
+              )}
+              {view.fold !== 'closed' && (
+                <button type="button" className={styles.button} onClick={actions.closeCard}>
+                  Put the cards back
+                </button>
+              )}
               <button type="button" className={styles.button} onClick={actions.backToMuseum}>
                 Back to the museum
               </button>

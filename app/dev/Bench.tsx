@@ -14,6 +14,8 @@ import { FlowStage } from '@/components/flow/FlowStage'
 import { CardScene } from '@/components/card/CardScene'
 import { Envelope, ENVELOPE_SIZE } from '@/components/envelope/Envelope'
 import { FitToSpace } from '@/components/envelope/FitToSpace'
+import { CardSpread } from '@/components/cards/CardSpread'
+import { cardsConfig } from '@/components/cards/cards.config'
 import { copy } from '@/content/copy'
 import { artworks } from '@/tests/fixtures/artworks'
 import { sampleCard, sampleCardWithoutReading } from '@/tests/fixtures/card'
@@ -104,6 +106,10 @@ export function Bench() {
   // Envelope
   const [envelopeOpen, setEnvelopeOpen] = useState(false)
   const [envelopeNames, setEnvelopeNames] = useState<'both' | 'none'>('both')
+
+  // Card spread
+  const [spreadOpen, setSpreadOpen] = useState(false)
+  const [spreadReading, setSpreadReading] = useState<'ready' | 'failed'>('ready')
 
   // Flow stage
   const [step, setStep] = useState<FlowStep>('museum')
@@ -330,6 +336,37 @@ export function Bench() {
               />
             </Envelope>
           </FitToSpace>
+        </div>
+      </Section>
+
+      <Section title="Card spread">
+        <p className={styles.caption}>
+          The envelope and the cards inside it, with the saved settings. Tune them at <a href="/dev/cards">/dev/cards</a>.
+        </p>
+        <div className={styles.controls}>
+          <Choice<'closed' | 'open'>
+            legend="Envelope"
+            name="spread-open"
+            value={spreadOpen ? 'open' : 'closed'}
+            options={[{ value: 'closed', label: 'Sealed (click it to open)' }, { value: 'open', label: 'Cards out' }]}
+            onChange={(v) => setSpreadOpen(v === 'open')}
+          />
+          <Choice<'ready' | 'failed'>
+            legend="Note"
+            name="spread-reading"
+            value={spreadReading}
+            options={[{ value: 'ready', label: 'Note written' }, { value: 'failed', label: 'Note failed' }]}
+            onChange={setSpreadReading}
+          />
+        </div>
+        <div className={styles.envelopeBox}>
+          <CardSpread
+            card={spreadReading === 'ready' ? sampleCard() : sampleCardWithoutReading()}
+            readingError={spreadReading === 'failed' ? 'The note took too long to write. Please try again.' : null}
+            open={spreadOpen}
+            onOpen={() => setSpreadOpen(true)}
+            config={cardsConfig}
+          />
         </div>
       </Section>
 

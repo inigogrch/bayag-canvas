@@ -1,0 +1,22 @@
+{
+  "seed": 92628,
+  "layout": "salon",
+  "artStyle": "label",
+  "envelopeAfter": "shrink",
+  "spread": 0.89,
+  "maxOverlap": 0.22,
+  "tilt": 14,
+  "fanAngle": 60,
+  "cascadeAngle": 32,
+  "cardWidth": 219,
+  "envelopeScale": 0.69,
+  "border": 6,
+  "paperTone": 0.935,
+  "slipOpacity": 0.67,
+  "paperclip": false,
+  "shadow": 0.49,
+  "dealDelay": 0.02,
+  "dealStagger": 0.08,
+  "dealDuration": 0.8,
+  "bounce": 0.2
+}

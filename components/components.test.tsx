@@ -13,6 +13,8 @@ import { MakingMoment } from './flow/MakingMoment'
 import { FlowStage } from './flow/FlowStage'
 import { CardScene } from './card/CardScene'
 import { Envelope } from './envelope/Envelope'
+import { CardSpread } from './cards/CardSpread'
+import { cardsConfig } from './cards/cards.config'
 
 afterEach(cleanup)
 
@@ -198,5 +200,39 @@ describe('Envelope', () => {
     expect(screen.getByRole('button', { name: 'Open the envelope' })).toBeTruthy()
     expect(container.textContent).toContain('For you')
     expect(container.textContent).not.toContain('from ')
+  })
+})
+
+describe('CardSpread', () => {
+  it('opens from the sealed envelope and, once open, shows the note and a card per piece', () => {
+    const onOpen = vi.fn()
+    const card = sampleCard()
+    render(<CardSpread card={card} readingError={null} open={false} onOpen={onOpen} config={cardsConfig} />)
+    fireEvent.click(screen.getByRole('button', { name: /open the envelope for sam/i }))
+    expect(onOpen).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('group', { name: 'The note' })).toBeNull()
+
+    // A card that is already open (say, after a refresh) comes up with its cards out.
+    cleanup()
+    render(<CardSpread card={card} readingError={null} open onOpen={onOpen} config={cardsConfig} />)
+    expect(screen.getByRole('group', { name: 'The note' }).textContent).toContain(card.reading!.name)
+    for (const piece of card.pieces) {
+      expect(screen.getByRole('group', { name: new RegExp(piece.title!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })).toBeTruthy()
+    }
+  })
+
+  it('prints the real error when the note could not be written', () => {
+    render(<CardSpread card={sampleCardWithoutReading()} readingError="The model timed out" open onOpen={noop} config={cardsConfig} />)
+    expect(screen.getByRole('group', { name: 'The note' }).textContent).toContain('The model timed out')
+  })
+})
+
+describe('NoteCard period', () => {
+  it('writes years before the common era as BCE', () => {
+    const card = sampleCard({ facts: { ...sampleCard().facts, earliestYear: -500, latestYear: 1880 } })
+    render(<CardSpread card={card} readingError={null} open onOpen={noop} config={cardsConfig} />)
+    const note = screen.getByRole('group', { name: 'The note' })
+    expect(note.textContent).toContain('500 BCE to 1880')
+    expect(note.textContent).not.toContain('-500')
   })
 })

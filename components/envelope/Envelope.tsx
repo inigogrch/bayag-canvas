@@ -63,6 +63,10 @@ export interface EnvelopeProps {
   titles: (string | null)[]
   /** The card, laid out at CARD_WIDTH × CARD_HEIGHT. */
   children: ReactNode
+  /** Called once the flaps have finished opening. */
+  onOpened?(): void
+  /** Lift the card slightly once open (off when the cards are dealt out instead). */
+  liftCard?: boolean
 }
 
 /**
@@ -70,7 +74,7 @@ export interface EnvelopeProps {
  * asks to open it; the flaps then open in turn (top, bottom, right, left) to show the card.
  * With reduced motion it crossfades between closed and open instead.
  */
-export function Envelope({ open, onOpen, to, from, titles, children }: EnvelopeProps) {
+export function Envelope({ open, onOpen, to, from, titles, children, onOpened, liftCard = true }: EnvelopeProps) {
   const cfg: EnvelopeConfig = envelopeConfig
   const [lx, ly] = lightVec(cfg)
   const printId = useSvgId()
@@ -106,7 +110,12 @@ export function Envelope({ open, onOpen, to, from, titles, children }: EnvelopeP
   }
   const press = useMotionValue(1)
   const fade = useMotionValue(1)
-  const cardScale = useMotionValue(open ? 1.03 : 1)
+  const lifted = liftCard ? 1.03 : 1
+  const cardScale = useMotionValue(open ? lifted : 1)
+  const opened = useRef(onOpened)
+  useEffect(() => {
+    opened.current = onOpened
+  })
   const start = useRunner()
   const shown = useRef(open)
 
@@ -122,8 +131,9 @@ export function Envelope({ open, onOpen, to, from, titles, children }: EnvelopeP
         await go(fade, 0, { duration: 0.18 })
         if (!alive()) return
         OPEN_ORDER.forEach((k) => angles[k].set(open ? 0 : closedAngle(k)))
-        cardScale.set(open ? 1.03 : 1)
+        cardScale.set(open ? lifted : 1)
         await go(fade, 1, { duration: 0.3 })
+        if (open && alive()) opened.current?.()
         return
       }
       if (open) {
@@ -131,7 +141,8 @@ export function Envelope({ open, onOpen, to, from, titles, children }: EnvelopeP
         if (!alive()) return
         await Promise.all(OPEN_ORDER.map((k, i) => go(angles[k], 0, { ...spring, delay: i * (d * 0.4 + cfg.stagger) })))
         if (!alive()) return
-        await go(cardScale, 1.03, { duration: d * 0.7, ease: EASE_IN_OUT, delay: cfg.stagger })
+        opened.current?.()
+        if (liftCard) await go(cardScale, lifted, { duration: d * 0.7, ease: EASE_IN_OUT, delay: cfg.stagger })
       } else {
         await go(cardScale, 1, { duration: d * 0.4, ease: EASE_IN_OUT })
         if (!alive()) return

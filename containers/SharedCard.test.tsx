@@ -20,23 +20,18 @@ async function openEnvelope(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('SharedCard', () => {
-  it('shows the sealed envelope first; opening it shows the card, which then turns and closes with its own fold state', async () => {
+  it('shows the sealed envelope first; opening it frees the cards, and putting them back seals it again', async () => {
     const user = userEvent.setup()
     render(<SharedCard opened={{ ok: true, card: sampleCard() }} />)
 
-    // Sealed: the card is inside, out of reach until the envelope opens.
-    const cardRegion = screen.getByRole('region', { name: 'Your card' })
-    expect(cardRegion.closest('[inert]')).not.toBeNull()
+    // Sealed: the note and the pieces are inside, out of reach until the envelope opens.
+    expect(screen.getByText(/a cold blue-green ground/).closest('[inert]')).not.toBeNull()
 
     await openEnvelope(user)
-    expect(screen.getByRole('region', { name: 'Your card' }).closest('[inert]')).toBeNull()
-    expect(screen.getByText(/a cold blue-green ground/)).toBeInTheDocument()
+    expect(screen.getByText(/a cold blue-green ground/).closest('[inert]')).toBeNull()
     expect(screen.getByText('Saw these and thought of our walk by the water.')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Turn it over' }))
-    expect(screen.getByRole('button', { name: 'Turn it back' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Turn it back' }))
-    await user.click(screen.getByRole('button', { name: 'Close the card' }))
+    await user.click(screen.getByRole('button', { name: 'Put the cards back' }))
     expect(screen.getByRole('button', { name: 'Open the envelope for Sam' })).toBeInTheDocument()
   })
 

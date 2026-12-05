@@ -1,0 +1,220 @@
+'use client'
+
+import { motion, useReducedMotion } from 'motion/react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import type { TasteCard } from '@/lib/contracts/taste-card'
+import { cardVars } from '@/lib/card/vars'
+import { cardCopy } from '@/content/card-copy'
+import { Envelope, ENVELOPE_SIZE } from '@/components/envelope/Envelope'
+import { lightVec, envelopeConfig } from '@/components/envelope/envelope.config'
+import { ArtCard, artArtist, artCardSize, artTitle } from './ArtCard'
+import type { CardsConfig } from './cards.config'
+import { bounds, layoutSpread, layoutStack, type Placed } from './layout'
+import { NOTE_H, NOTE_W, NoteCard } from './NoteCard'
+import styles from './cards.module.css'
+
+type Phase = 'closed' | 'opening' | 'dealing' | 'spread' | 'gathering'
+
+export interface CardSpreadProps {
+  card: TasteCard
+  /** The real message when the note could not be written. */
+  readingError: string | null
+  open: boolean
+  onOpen(): void
+  config: CardsConfig
+}
+
+const EASE = [0.22, 1, 0.36, 1] as const
+const MARGIN = 48
+
+/**
+ * The envelope, and the cards inside it: the written note plus one printed card per piece.
+ * Once the flaps are open the cards are dealt out one by one into a spread where each can be
+ * read; focusing or clicking a card brings it to the front.
+ */
+export function CardSpread({ card, readingError, open, onOpen, config: cfg }: CardSpreadProps) {
+  const reduced = useReducedMotion() ?? false
+  const [phase, setPhase] = useState<Phase>(open ? 'spread' : 'closed')
+  const [order, setOrder] = useState<string[]>([])
+  const settled = useRef({ phase: 'closed' as Phase, count: 0 })
+
+  const arts = useMemo(
+    () =>
+      card.pieces.map((a) => {
+        const size = artCardSize(a, cfg.artStyle, cfg.cardWidth, cfg.border)
+        // The caption (title and artist) must stay readable wherever the card lands.
+        const keep = { x0: 0, y0: size.h - size.caption - cfg.border * 0.5, x1: size.w, y1: size.h }
+        return { artwork: a, ...size, keep, id: a.id }
+      }),
+    [card.pieces, cfg.artStyle, cfg.cardWidth, cfg.border],
+  )
+  const note = { id: 'note', w: NOTE_W, h: NOTE_H }
+  const spread = useMemo(() => layoutSpread(arts, note, cfg), [arts, cfg]) // eslint-disable-line react-hooks/exhaustive-deps
+  const stack = useMemo(() => layoutStack(arts, note, cfg.seed), [arts, cfg.seed]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ids = useMemo(() => [...arts.map((a) => a.id), 'note'], [arts])
+  const zOf = (id: string) => {
+    const i = order.indexOf(id)
+    return i === -1 ? ids.indexOf(id) : ids.length + i
+  }
+
+  // Asked to open or close: the cards play their part first, and the envelope follows.
+  const [asked, setAsked] = useState(open)
+  if (open !== asked) {
+    setAsked(open)
+    if (open && phase === 'closed') setPhase('opening')
+    if (!open && phase === 'opening') setPhase('closed')
+    if (!open && (phase === 'dealing' || phase === 'spread')) {
+      setOrder([])
+      setPhase('gathering')
+    }
+  }
+
+  const onOpened = useCallback(() => setPhase((p) => (p === 'opening' ? 'dealing' : p)), [])
+
+  const onCardSettled = () => {
+    if (settled.current.phase !== phase) settled.current = { phase, count: 0 }
+    settled.current.count += 1
+    if (settled.current.count < ids.length) return
+    setPhase((p) => (p === 'dealing' ? 'spread' : p === 'gathering' ? 'closed' : p))
+  }
+
+  // Camera: frame the envelope while it opens, then pull back to frame the whole spread.
+  const env = envelopeAfter(cfg)
+  const showSpread = phase === 'dealing' || phase === 'spread'
+  const frame = useMemo(() => {
+    const ew = (ENVELOPE_SIZE.width * (showSpread ? env.scale : 1)) / 2
+    const eh = (ENVELOPE_SIZE.height * (showSpread ? env.scale : 1)) / 2
+    const ey = showSpread ? env.y : 0
+    let b = { x0: -ew, y0: ey - eh, x1: ew, y1: ey + eh }
+    if (showSpread) {
+      const c = bounds(spread)
+      b = env.opacity === 0 ? c : { x0: Math.min(b.x0, c.x0), y0: Math.min(b.y0, c.y0), x1: Math.max(b.x1, c.x1), y1: Math.max(b.y1, c.y1) }
+    }
+    return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, w: b.x1 - b.x0 + MARGIN * 2, h: b.y1 - b.y0 + MARGIN * 2 }
+  }, [showSpread, spread, env.scale, env.y, env.opacity])
+
+  const box = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const scale = size.w ? Math.min(size.w / frame.w, size.h / frame.h, 1.3) : 0.5
+
+  const [lx, ly] = lightVec(envelopeConfig)
+  const shadow = (lift: number) =>
+    `drop-shadow(${(-lx * (2 + lift * 6) * cfg.shadow).toFixed(2)}px ${(-ly * (3 + lift * 8) * cfg.shadow).toFixed(2)}px ${(4 + lift * 10) * cfg.shadow + 1}px rgba(0,0,0,${(0.35 + lift * 0.15).toFixed(2)}))`
+
+  const renderFace = (p: Placed, tucked: boolean) => {
+    if (p.id === 'note') {
+      return (
+        <NoteCard
+          card={card}
+          readingError={readingError}
+          seed={cfg.seed}
+          tone={cfg.paperTone}
+          slipOpacity={cfg.slipOpacity}
+          paperclip={cfg.paperclip}
+          tucked={tucked}
+          slideSeconds={reduced ? 0 : cfg.dealDuration}
+        />
+      )
+    }
+    const a = arts.find((x) => x.id === p.id)!
+    return <ArtCard artwork={a.artwork} style={cfg.artStyle} width={cfg.cardWidth} border={cfg.border} seed={cfg.seed} tone={cfg.paperTone} />
+  }
+
+  const labelOf = (id: string) => {
+    if (id === 'note') return cardCopy.noteLabel
+    const a = arts.find((x) => x.id === id)!.artwork
+    return cardCopy.artLabel(artTitle(a), artArtist(a))
+  }
+
+  const delayOf = (i: number) =>
+    phase === 'gathering' ? (ids.length - 1 - i) * cfg.dealStagger * 0.5 : phase === 'spread' ? 0 : cfg.dealDelay + i * cfg.dealStagger
+
+  return (
+    <div ref={box} className={styles.space} style={cardVars(card) as CSSProperties}>
+      <motion.div
+        className={styles.camera}
+        initial={false}
+        animate={{ scale, x: -frame.cx * scale, y: -frame.cy * scale }}
+        transition={reduced ? { duration: 0 } : { duration: cfg.dealDuration * 1.3, ease: EASE }}
+      >
+        <motion.div
+          className={styles.envelope}
+          style={{ left: -ENVELOPE_SIZE.width / 2, top: -ENVELOPE_SIZE.height / 2 }}
+          initial={false}
+          animate={showSpread ? { scale: env.scale, y: env.y, opacity: env.opacity } : { scale: 1, y: 0, opacity: 1 }}
+          transition={reduced ? { duration: 0 } : { duration: cfg.dealDuration * 1.2, ease: EASE }}
+        >
+          <Envelope
+            open={phase !== 'closed'}
+            onOpen={onOpen}
+            onOpened={onOpened}
+            liftCard={false}
+            to={card.to}
+            from={card.from}
+            titles={card.pieces.map((p) => p.title)}
+          >
+            {(phase === 'closed' || phase === 'opening') && (
+              <div className={styles.slot} aria-hidden="true">
+                {stack.map((p) => (
+                  <div key={p.id} className={styles.card} style={{ transform: `translate(${p.x - p.w / 2}px, ${p.y - p.h / 2}px) rotate(${p.rot}deg)`, filter: shadow(0) }}>
+                    {renderFace(p, true)}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Envelope>
+        </motion.div>
+
+        {(phase === 'dealing' || phase === 'spread' || phase === 'gathering') && (
+          <div className={styles.cards}>
+            {spread.map((p, i) => {
+              const from = stack[i]
+              const out = phase !== 'gathering'
+              const to = out ? p : from
+              return (
+                <motion.div
+                  key={p.id}
+                  className={styles.card}
+                  tabIndex={phase === 'spread' ? 0 : -1}
+                  role="group"
+                  aria-label={labelOf(p.id)}
+                  style={{ left: -p.w / 2, top: -p.h / 2, zIndex: zOf(p.id), filter: shadow(phase === 'spread' && order.at(-1) === p.id ? 0.6 : 0.25) }}
+                  initial={{ x: from.x, y: from.y, rotate: from.rot, scale: 1 }}
+                  animate={{ x: to.x, y: to.y, rotate: to.rot, scale: !reduced && phase !== 'spread' ? [1, 1.05, 1] : 1 }}
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : {
+                          x: { type: 'spring', duration: cfg.dealDuration, bounce: cfg.bounce, delay: delayOf(i) },
+                          y: { type: 'spring', duration: cfg.dealDuration, bounce: cfg.bounce, delay: delayOf(i) },
+                          rotate: { type: 'spring', duration: cfg.dealDuration, bounce: cfg.bounce, delay: delayOf(i) },
+                          scale: { duration: cfg.dealDuration, times: [0, 0.4, 1], ease: 'easeInOut', delay: delayOf(i) },
+                        }
+                  }
+                  onAnimationComplete={onCardSettled}
+                  onFocus={() => setOrder((o) => [...o.filter((x) => x !== p.id), p.id])}
+                  onPointerDown={() => setOrder((o) => [...o.filter((x) => x !== p.id), p.id])}
+                >
+                  {renderFace(p, phase !== 'spread')}
+                </motion.div>
+              )
+            })}
+          </div>
+        )}
+      </motion.div>
+    </div>
+  )
+}
+
+function envelopeAfter(cfg: CardsConfig) {
+  if (cfg.envelopeAfter === 'stay') return { scale: 1, y: 0, opacity: 1 }
+  if (cfg.envelopeAfter === 'slide') return { scale: cfg.envelopeScale, y: ENVELOPE_SIZE.height * 0.7, opacity: 0 }
+  return { scale: cfg.envelopeScale, y: 0, opacity: 1 }
+}
