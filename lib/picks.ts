@@ -1,6 +1,7 @@
-// Where the wall keeps its picks and its place in session storage. Shared so other pages can clear them.
+// Where the wall keeps its picks, its place and its museum and type choice in session storage. Shared so other pages can clear them.
 export const PICKS_KEY = 'museum-card:picks'
 export const CAMERA_KEY = 'museum-card:camera'
+export const FILTER_KEY = 'museum-card:filter'
 
 // Clears the wall's picks; its place on the wall stays. Storage can be switched off, so a refusal is ignored.
 export function forgetPicks() {

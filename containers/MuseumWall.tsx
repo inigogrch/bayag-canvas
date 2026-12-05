@@ -4,13 +4,15 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { MuseumCanvas } from '@/components/museum/MuseumCanvas'
 import { CreateBar } from '@/components/museum/CreateBar'
+import { WallFilters } from '@/components/museum/WallFilters'
 import type { Camera, CanvasPiece } from '@/components/museum/canvas'
 import { copy } from '@/content/copy'
-import { CAMERA_KEY, PICKS_KEY } from '@/lib/picks'
+import { availableKinds, availableMuseums, defaultWallChoice, isWallChoice, narrowWall, settleChoice, type WallChoice } from '@/lib/art/wall-filter'
+import { CAMERA_KEY, FILTER_KEY, PICKS_KEY } from '@/lib/picks'
 
 export const MAX_PICKS = 5
 
-// Session storage keeps the picks and the place on the wall across the trip to the details page and back.
+// Session storage keeps the picks, the place on the wall and the museum and type chosen across the trip to the details page and back.
 function read<T>(key: string, check: (value: unknown) => value is T): T | null {
   try {
     const raw = sessionStorage.getItem(key)
@@ -47,11 +49,14 @@ function Wall({ pieces }: { pieces: CanvasPiece[] }) {
   const router = useRouter()
   const byId = useMemo(() => new Map(pieces.map((p) => [p.id, p])), [pieces])
   const [pickedIds, setPickedIds] = useState<string[]>(() => (read(PICKS_KEY, isIdList) ?? []).filter((id) => byId.has(id)).slice(0, MAX_PICKS))
-  const [initialCamera] = useState(() => read(CAMERA_KEY, isCamera))
+  const [initialCamera, setInitialCamera] = useState(() => read(CAMERA_KEY, isCamera))
+  const lastCamera = useRef(initialCamera)
+  const [choice, setChoice] = useState<WallChoice>(() => settleChoice(pieces, read(FILTER_KEY, isWallChoice) ?? defaultWallChoice))
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => write(PICKS_KEY, pickedIds), [pickedIds])
+  useEffect(() => write(FILTER_KEY, choice), [choice])
   useEffect(() => () => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current)
   }, [])
@@ -75,7 +80,22 @@ function Wall({ pieces }: { pieces: CanvasPiece[] }) {
   }, [])
 
   const remove = useCallback((id: string) => setPickedIds((current) => current.filter((p) => p !== id)), [])
-  const saveCamera = useCallback((camera: Camera) => write(CAMERA_KEY, camera), [])
+  const saveCamera = useCallback((camera: Camera) => {
+    lastCamera.current = camera
+    write(CAMERA_KEY, camera)
+  }, [])
+
+  // The wall shows only the chosen museum and type; the picks and the create bar keep the full list,
+  // so a pick stays when its museum or type is hidden. A new choice starts the canvas afresh (its tiles
+  // and caption belong to the old list) where the visitor was standing. The filters come before the
+  // canvas so the keyboard reaches them before the wall's tiles, which never run out.
+  const shown = useMemo(() => narrowWall(pieces, choice), [pieces, choice])
+  const museums = useMemo(() => availableMuseums(pieces), [pieces])
+  const kinds = useMemo(() => availableKinds(pieces, choice.museum), [pieces, choice.museum])
+  function choose(next: WallChoice) {
+    setInitialCamera(lastCamera.current)
+    setChoice(settleChoice(pieces, next))
+  }
 
   function create() {
     if (pickedIds.length === 0) return
@@ -86,8 +106,16 @@ function Wall({ pieces }: { pieces: CanvasPiece[] }) {
 
   return (
     <>
+      <WallFilters
+        choice={choice}
+        museums={museums}
+        kinds={kinds}
+        onMuseumChange={(museum) => choose({ ...choice, museum })}
+        onKindChange={(kind) => choose({ ...choice, kind })}
+      />
       <MuseumCanvas
-        pieces={pieces}
+        key={`${choice.museum}:${choice.kind}`}
+        pieces={shown}
         pickedIds={pickedIds}
         maxPicks={MAX_PICKS}
         initialCamera={initialCamera}

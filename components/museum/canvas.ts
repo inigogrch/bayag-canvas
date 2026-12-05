@@ -2,7 +2,7 @@ import type { Artwork } from '@/lib/contracts/artwork'
 import { museumConfig } from './museum.config'
 
 // What the canvas needs from each piece. The page sends only this, not the whole record.
-export type CanvasPiece = Pick<Artwork, 'id' | 'title' | 'artist' | 'dateText' | 'thumb' | 'width' | 'height' | 'colors'>
+export type CanvasPiece = Pick<Artwork, 'id' | 'source' | 'kind' | 'title' | 'artist' | 'dateText' | 'thumb' | 'width' | 'height' | 'colors'>
 
 export interface Camera {
   x: number // screen position of world (0, 0)

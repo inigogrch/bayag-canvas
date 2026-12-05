@@ -8,7 +8,7 @@ Wander an endless museum wall, pick up to five pieces for someone, and send them
 
 ## What it does
 
-1. **The wall.** 1,556 public-domain works from the Metropolitan Museum of Art, on an endless wall you can drag, scroll and zoom. Click a piece to pick it, up to five.
+1. **The wall.** 1,556 public-domain works from the Metropolitan Museum of Art and 1,469 early modern works from the Museum of Modern Art, on an endless wall you can drag, scroll and zoom. A switch at the top shows both museums or one (All · Met · MoMA), and a type-of-art filter narrows the wall to paintings, sculpture, works on paper and so on. Click a piece to pick it, up to five; picks stay when you switch.
 2. **Make the card.** Say who it is from and who it is for, and add a few lines of your own if you like. All optional.
 3. **The card.** An envelope opens and deals out a note card and one card for each piece. The note has a name for the selection, a short reading of its taste and art style, the palette taken from the pieces, and the span of years they cover.
 4. **Send it.** Every card has its own link. Whoever opens it sees the same envelope and the same cards.
@@ -17,7 +17,7 @@ Wander an endless museum wall, pick up to five pieces for someone, and send them
 
 ## How it works
 
-- **The pieces** come from a catalog that is built ahead of time and kept in this repo, with a local image for each piece. The running app never calls the Met.
+- **The pieces** come from a catalog that is built ahead of time and kept in this repo, with a local image for each piece. The running app never calls a museum.
 - **The palette** is taken from the pixels of the chosen pieces by code. No colour on a card is invented.
 - **The note** is written by Claude (`claude-opus-5-5`), which is shown the chosen images and their museum records. It may describe what is visible; any fact about a work has to come from its record. Names typed by the sender are never sent to the model.
 - **The link is the card.** The pieces, the names, the sender's lines and the note are packed into the address, so nothing is stored on a server.
@@ -46,10 +46,12 @@ pnpm build
 
 ## The catalog
 
-The catalog is `data/catalog/met-highlights.json` with one image per piece in `public/art/`. Two scripts rebuild it:
+The catalog is two files, `data/catalog/met-highlights.json` for the Met and `data/catalog/moma-modern.json` for MoMA, with one image per piece in `public/art/`. The app serves them as one list, mixed evenly. Four scripts rebuild them:
 
 - `pnpm catalog:fetch` collects the Met's highlighted works into `.cache/met/`, one request at a time. The Met's bot protection blocks bursts, so this is slow on purpose and safe to stop and rerun.
 - `pnpm catalog:build` turns that cache into the catalog without touching the network: it keeps public-domain works that have an image, makes a 480 px image for each, and records its size and dominant colours.
+- `pnpm catalog:fetch:moma` reads MoMA's open collection records (downloading the records file once) and collects the images of the works it picks into `.cache/moma/`, one request a second. It is safe to stop and rerun.
+- `pnpm catalog:build:moma` turns that cache into the MoMA catalog without touching the network: it keeps works dated 1880 to 1930 by artists who died by 1955, leaves out pale, colourless sheets, makes an image of up to 480 px for each, and records its size and dominant colours.
 
 ## Deploying
 
@@ -61,4 +63,4 @@ The app runs on Vercel from the `main` branch. It needs one setting, `ANTHROPIC_
 
 ## Credits
 
-Built by Benjamin and Prayag at the Northstar Hackathon, 5 December 2026. The artworks and their records come from the Metropolitan Museum of Art's Open Access collection; every piece shown is in the public domain.
+Built by Benjamin and Prayag at the Northstar Hackathon, 5 December 2026. The Met's artworks and their records come from the Metropolitan Museum of Art's Open Access collection and are in the public domain. The MoMA works come from the Museum of Modern Art's open collection data, with their images from moma.org; we take only works dated 1880 to 1930 by artists who died by 1955.

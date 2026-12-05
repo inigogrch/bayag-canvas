@@ -14,8 +14,8 @@ export default function Home() {
       </main>
     )
   }
-  const pieces: CanvasPiece[] = catalog.page(0, catalog.total).items.map(({ id, title, artist, dateText, thumb, width, height, colors }) => ({
-    id, title, artist, dateText, thumb, width, height, colors,
+  const pieces: CanvasPiece[] = catalog.page(0, catalog.total).items.map(({ id, source, kind, title, artist, dateText, thumb, width, height, colors }) => ({
+    id, source, kind, title, artist, dateText, thumb, width, height, colors,
   }))
   return (
     <main>

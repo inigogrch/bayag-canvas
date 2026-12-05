@@ -16,7 +16,7 @@ Work in your own zone. A change the other zone needs is proposed to its owner, n
 - Nothing shown to a person is an internal id or a raw status word.
 - Errors show the real message. A failed call is never hidden behind made-up content.
 - Every animation has a reduced-motion alternative. Everything clickable works from the keyboard with a visible focus state.
-- The Met's API blocks bursts of requests. Nothing in the running app calls it; pieces come from the catalog in `data/catalog/`. Only `scripts/` talks to the Met, slowly.
+- The Met's API blocks bursts of requests. Nothing in the running app calls the Met or MoMA; pieces come from the catalogs in `data/catalog/`. Only `scripts/` talks to a museum, slowly.
 
 ## Commands
 

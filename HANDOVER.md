@@ -4,11 +4,11 @@ For Prayag and Benjamin, and for any agent working with either. It describes the
 
 ## What we are building
 
-People wander an endless wall of public-domain artworks from the Met and pick up to five pieces for someone: whatever resonates with them as the sender. They get a card made from those pieces. It arrives in an envelope, opens, folds and flips. It carries the pieces, a palette taken from the pieces' pixels, and a name and short note written by a vision model that looks at the chosen works. The note narrates the taste and art style of the selection. The sender can add who it is from, who it is for, and a few lines of their own, and gets a link to send. The tone is fun.
+People wander an endless wall of artworks, public-domain works from the Met and early modern works from MoMA, and pick up to five pieces for someone: whatever resonates with them as the sender. They get a card made from those pieces. It arrives in an envelope, opens, folds and flips. It carries the pieces, a palette taken from the pieces' pixels, and a name and short note written by a vision model that looks at the chosen works. The note narrates the taste and art style of the selection. The sender can add who it is from, who it is for, and a few lines of their own, and gets a link to send. The tone is fun.
 
 ## How it works now: three pages
 
-1. **The wall, `/`.** `app/page.tsx` reads the whole catalog on the server and hands a trimmed list to `containers/MuseumWall.tsx`, which renders `components/museum/MuseumCanvas.tsx` and `CreateBar`. Picks (up to five) and the place on the wall are kept in the browser's session storage.
+1. **The wall, `/`.** `app/page.tsx` reads the whole catalog on the server and hands a trimmed list to `containers/MuseumWall.tsx`, which renders `components/museum/MuseumCanvas.tsx`, `WallFilters` and `CreateBar`. The wall has two controls: a museum switch (All · Met · MoMA) and a type-of-art filter. They narrow only what the wall shows (`lib/art/wall-filter.ts`); picks from a hidden museum or type stay in the create bar, and a choice with no pieces is shown but cannot be chosen. Picks (up to five), the place on the wall and the two choices are kept in the browser's session storage, under the keys in `lib/picks.ts`.
 2. **Making the card, `/create?pieces=a,b,c`.** `containers/CreateCard.tsx` shows the picks, asks for the optional names and lines, then calls the engine twice: `POST /api/card` builds the card, `POST /api/card/reading` asks Claude for the name and note. It waits at least `flowConfig.minMakingMs`, then goes to the card's link. If the note fails it shows the real message, a retry, and a way to open the card without the note.
 3. **The card, `/c/<link>`.** `containers/SharedCard.tsx` rebuilds the card from the link and renders the card step of `components/flow/FlowStage.tsx`: the envelope on the table, which opens and deals out a note card and a card for each piece (`components/cards/`), with the link, two ways to send it, and the way back to the museum. The sender and the person they send it to see the same page.
 
@@ -63,7 +63,8 @@ engine (Benjamin)
 `Artwork` (`lib/contracts/artwork.ts`), one museum piece:
 
 - `id`, `title`, `artist`, `artistDisplayBio`, `dateText`, `dateStart`, `dateEnd`, `culture`, `medium`, `classification`, `department`, `tags`
-- `thumb`: the piece's image, a local file 480 px wide. Use it for every image. `width` and `height` give its proportions.
+- `source`: the museum the piece comes from, `met` or `moma`. `kind`: its type of art (`painting`, `sculpture`, `paper`, `photograph`, `object` or `textile`), worked out when the catalog is built. The labels people read are in `content/copy.ts` under `wallFilters`.
+- `thumb`: the piece's image, a local file up to 480 px wide (some MoMA images are narrower). Use it for every image. `width` and `height` give its proportions.
 - `imageSmall`, `imageLarge`, `museumUrl`: addresses at the museum. Links only, never an image source: the museum blocks busy visitors, and the app must not depend on it during a demo.
 - `colors`: its dominant colours from its pixels, most prominent first.
 
@@ -100,7 +101,7 @@ Deployed, the same key goes in the host's environment variables. Use the product
 - Animate with `motion` (`motion/react`). Give every animation a reduced-motion alternative. Everything clickable works from the keyboard with a visible focus state.
 - Never show an internal id, a raw status word or a raw negative year to a person.
 - This project runs a recent Next.js that differs from older versions. Read the guide under `node_modules/next/dist/docs/` before writing page, route or config code.
-- Nothing in the running app calls the Met. Only `scripts/` does, slowly.
+- Nothing in the running app calls the Met or MoMA. Only `scripts/` does, slowly: `pnpm catalog:fetch` for the Met and `pnpm catalog:fetch:moma` for MoMA. `pnpm catalog:build` and `pnpm catalog:build:moma` turn their caches into the two catalogs offline.
 - Pull before you start, and check every branch, not only `main`. Run `pnpm lint && pnpm typecheck && pnpm test` before handing work back.
 
 ## Decided
@@ -117,6 +118,7 @@ For Prayag:
 - At phone width the dealt cards scale down until the note's text is very small.
 - The envelope's seal still reads "The Museum Card" (`content/envelope-copy.ts`, `sealRing`), with an M at its centre. The app is now called Bayag Canvas; the lettering is part of the artwork, so it was left alone.
 - The share controls and the footer of the card step are plain. Restyle them.
+- The museum switch and the type-of-art filter over the wall (`components/museum/WallFilters.tsx`) are a plain working default. Restyle them.
 - Stand-ins left from the first one-page flow that no page uses: `FlowStage`'s museum, details and making branches, `ArtTile`, `TilePlaceholder`, `PieceLabel`, `PickTray`, and the folding card in `components/card/`. Only the bench renders them.
 
 For Benjamin:
