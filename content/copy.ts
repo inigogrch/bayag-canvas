@@ -13,6 +13,19 @@ export const copy = {
     cannotOpen: 'This card cannot be opened',
     toMuseum: 'Go to the museum',
   },
+  share: {
+    linkLabel: 'Link to this card',
+    copy: 'Copy link',
+    copied: 'Link copied',
+    copyFallback: 'Your browser would not copy it for you. The link is selected: copy it yourself and paste it anywhere.',
+    share: 'Share',
+    shareFailed: 'The share sheet could not open. Copy the link instead.',
+    /** Title of the share sheet. */
+    title: (to: string | null, from: string | null) =>
+      to && from ? `A card for ${to}, from ${from}` : to ? `A card for ${to}` : from ? `A card from ${from}` : 'A card from Museum Card',
+    /** The friendly line the share sheet sends with the link. */
+    line: 'I made you a card from pieces I picked at the museum. Open it here:',
+  },
   errors: {
     catalogNotBuilt: 'The museum catalog has not been built yet, so there is nothing to show.',
     network: 'We could not reach the server. Check your connection and try again.',

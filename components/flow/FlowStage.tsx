@@ -5,6 +5,7 @@ import { CardSpread } from '@/components/cards/CardSpread'
 import { cardsConfig } from '@/components/cards/cards.config'
 import { CardDetails } from './CardDetails'
 import { MakingMoment } from './MakingMoment'
+import { ShareLinks } from './ShareLinks'
 import styles from './flow.module.css'
 
 export interface FlowStageProps {
@@ -76,12 +77,7 @@ export function FlowStage({ view, museum }: FlowStageProps) {
             />
           </div>
           <div className={styles.cardFooter}>
-            {view.shareUrl && (
-              <label className={styles.field}>
-                Link to this card
-                <input value={view.shareUrl} readOnly onFocus={(e) => e.target.select()} />
-              </label>
-            )}
+            {view.shareUrl && <ShareLinks url={view.shareUrl} card={view.card} />}
             <div className={styles.actions}>
               {view.reading.status === 'failed' && (
                 <button type="button" className={styles.button} onClick={actions.retryReading}>
