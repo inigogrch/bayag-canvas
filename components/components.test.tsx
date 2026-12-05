@@ -257,10 +257,43 @@ describe('CardSpread', () => {
     const onClose = vi.fn()
     const card = sampleCard()
     const { container } = render(<CardSpread card={card} readingError={null} open onOpen={noop} onClose={onClose} config={cardsConfig} />)
+    // A click on a card opens it large rather than putting the cards back.
     fireEvent.click(screen.getByRole('group', { name: 'The note' }))
     expect(onClose).not.toHaveBeenCalled()
-    fireEvent.click(container.firstElementChild!)
+    fireEvent.click(container.firstElementChild!) // closes the large view
+    fireEvent.click(container.firstElementChild!) // now puts the cards back
     expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('opens a card large on click, and closes it with a second click, the overlay or Escape before the envelope', () => {
+    const onClose = vi.fn()
+    const { container } = render(<CardSpread card={sampleCard()} readingError={null} open onOpen={noop} onClose={onClose} config={cardsConfig} />)
+    const note = screen.getByRole('group', { name: 'The note' })
+
+    fireEvent.click(note)
+    expect(note).toHaveAttribute('data-expanded')
+    fireEvent.click(note)
+    expect(note).not.toHaveAttribute('data-expanded')
+
+    // While a card is open large, a click off it closes the large view, not the envelope.
+    fireEvent.click(note)
+    fireEvent.click(container.firstElementChild!)
+    expect(note).not.toHaveAttribute('data-expanded')
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.click(note)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(note).not.toHaveAttribute('data-expanded')
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('opens a card large from the keyboard', () => {
+    render(<CardSpread card={sampleCard()} readingError={null} open onOpen={noop} config={cardsConfig} />)
+    const note = screen.getByRole('group', { name: 'The note' })
+    fireEvent.keyDown(note, { key: 'Enter' })
+    expect(note).toHaveAttribute('data-expanded')
   })
 
   it('prints the real error when the note could not be written', () => {

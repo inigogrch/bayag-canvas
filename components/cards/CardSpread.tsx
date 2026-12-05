@@ -1,6 +1,6 @@
 'use client'
 
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { TasteCard } from '@/lib/contracts/taste-card'
 import { cardVars } from '@/lib/card/vars'
@@ -28,12 +28,15 @@ export interface CardSpreadProps {
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const
+/** The expanded view: the card glides to the middle and grows; closing is a little quicker. */
+const EXPAND = { open: 0.45, close: 0.34, fill: 0.82, maxArtWidth: 560, maxNoteWidth: 620 }
 const MARGIN = 48
 
 /**
  * The envelope, and the cards inside it: the written note plus one printed card per piece.
  * Once the flaps are open the cards are dealt out one by one into a spread where each can be
- * read; focusing or clicking a card brings it to the front.
+ * read; focusing a card brings it to the front, and clicking it (or Enter) opens it large in the
+ * middle over a dimmed page.
  */
 export function CardSpread({ card, readingError, open, onOpen, onClose, config: cfg }: CardSpreadProps) {
   const reduced = useReducedMotion() ?? false
@@ -41,6 +44,8 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
   // A sealed envelope arriving on the page fades up into place; an already-open card just appears.
   const [arrives] = useState(!open)
   const [order, setOrder] = useState<string[]>([])
+  // The card opened large in the middle, if any.
+  const [expanded, setExpanded] = useState<string | null>(null)
   const settled = useRef({ phase: 'closed' as Phase, count: 0 })
 
   const arts = useMemo(
@@ -70,6 +75,7 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
     if (!open && phase === 'opening') setPhase('closed')
     if (!open && (phase === 'dealing' || phase === 'spread')) {
       setOrder([])
+      setExpanded(null)
       setPhase('gathering')
     }
   }
@@ -80,10 +86,17 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
     closeRef.current = onClose
   })
   const isOut = phase !== 'closed' && phase !== 'gathering'
+  const expandedRef = useRef(expanded)
+  useEffect(() => {
+    expandedRef.current = expanded
+  })
   useEffect(() => {
     if (!isOut) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeRef.current?.()
+      if (e.key !== 'Escape') return
+      // Escape closes the large view first, then puts the cards back.
+      if (expandedRef.current) setExpanded(null)
+      else closeRef.current?.()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -157,6 +170,19 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
   // moved; at rest the layers are dropped so everything is drawn sharp at its final size.
   const moving = phase === 'dealing' || phase === 'gathering'
 
+  // Where an expanded card sits: the middle of the space, as large as fits (the pictures are 480 px,
+  // so they stop growing before they blur).
+  const expandedScale = (p: Placed) => {
+    if (!size.w) return 1
+    const maxW = p.id === 'note' ? EXPAND.maxNoteWidth : EXPAND.maxArtWidth
+    const onScreen = Math.min((size.w * EXPAND.fill) / p.w, (size.h * EXPAND.fill) / p.h, maxW / p.w)
+    return Math.max(1, onScreen / scale)
+  }
+  const toggleExpanded = (id: string) => {
+    setOrder((o) => [...o.filter((x) => x !== id), id])
+    setExpanded((e) => (e === id ? null : id))
+  }
+
   const delayOf = (i: number) =>
     phase === 'gathering' ? (ids.length - 1 - i) * cfg.dealStagger * 0.5 : phase === 'spread' ? 0 : cfg.dealDelay + i * cfg.dealStagger
 
@@ -170,6 +196,7 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
       onClick={(e) => {
         if (phase === 'closed' || phase === 'gathering' || !onClose) return
         if ((e.target as HTMLElement).closest('[role="group"]')) return
+        if (expanded) return setExpanded(null)
         onClose()
       }}
     >
@@ -218,13 +245,30 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
 
         {(phase === 'dealing' || phase === 'spread' || phase === 'gathering') && (
           <div className={styles.cards}>
+            <AnimatePresence>
+              {expanded && (
+                <motion.div
+                  key="overlay"
+                  className={styles.overlay}
+                  aria-hidden="true"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: reduced ? { duration: 0 } : { duration: EXPAND.open, ease: [0.32, 0.72, 0, 1] } }}
+                  exit={{ opacity: 0, transition: reduced ? { duration: 0 } : { duration: EXPAND.close, ease: [0.32, 0.72, 0, 1] } }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setExpanded(null)
+                  }}
+                />
+              )}
+            </AnimatePresence>
             {spread.map((p, i) => {
               const from = stack[i]
               const out = phase !== 'gathering'
               const to = out ? p : from
               // In flight the shadow sits inside the card and is drawn with it once, never per frame; at
               // rest it goes back on the card itself, where it has always been drawn.
-              const cast = shadow(phase === 'spread' && order.at(-1) === p.id ? 0.6 : 0.25)
+              const isExpanded = expanded === p.id
+              const cast = shadow(isExpanded ? 1 : phase === 'spread' && order.at(-1) === p.id ? 0.6 : 0.25)
               return (
                 <motion.div
                   key={p.id}
@@ -232,19 +276,40 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
                   tabIndex={phase === 'spread' ? 0 : -1}
                   role="group"
                   aria-label={labelOf(p.id)}
-                  style={{ left: -p.w / 2, top: -p.h / 2, zIndex: zOf(p.id), filter: moving ? undefined : cast, willChange: moving ? 'transform' : 'auto' }}
+                  data-expanded={isExpanded ? '' : undefined}
+                  style={{
+                    left: -p.w / 2,
+                    top: -p.h / 2,
+                    zIndex: isExpanded ? 1001 : zOf(p.id),
+                    filter: moving ? undefined : cast,
+                    willChange: moving || isExpanded ? 'transform' : 'auto',
+                  }}
                   initial={{ x: from.x, y: from.y, rotate: from.rot, scale: 1 }}
-                  animate={{ x: to.x, y: to.y, rotate: to.rot, scale: !reduced && phase !== 'spread' ? [1, 1.05, 1] : 1 }}
+                  animate={
+                    isExpanded
+                      ? { x: frame.cx, y: frame.cy, rotate: 0, scale: expandedScale(p) }
+                      : { x: to.x, y: to.y, rotate: to.rot, scale: !reduced && phase !== 'spread' ? [1, 1.05, 1] : 1 }
+                  }
                   transition={
                     reduced
                       ? { duration: 0 }
-                      : {
+                      : phase === 'spread'
+                        ? // Opening large or settling back: one spring for every property, no bounce, so a
+                          // second click mid-way simply turns it around.
+                          { type: 'spring', duration: isExpanded ? EXPAND.open : EXPAND.close, bounce: 0 }
+                        : {
                           x: { type: 'spring', duration: cfg.dealDuration, bounce: cfg.bounce, delay: delayOf(i) },
                           y: { type: 'spring', duration: cfg.dealDuration, bounce: cfg.bounce, delay: delayOf(i) },
                           rotate: { type: 'spring', duration: cfg.dealDuration, bounce: cfg.bounce, delay: delayOf(i) },
                           scale: { duration: cfg.dealDuration, times: [0, 0.4, 1], ease: 'easeInOut', delay: delayOf(i) },
                         }
                   }
+                  onClick={() => phase === 'spread' && toggleExpanded(p.id)}
+                  onKeyDown={(e) => {
+                    if (phase !== 'spread' || (e.key !== 'Enter' && e.key !== ' ')) return
+                    e.preventDefault()
+                    toggleExpanded(p.id)
+                  }}
                   onAnimationComplete={onCardSettled}
                   onFocus={() => setOrder((o) => [...o.filter((x) => x !== p.id), p.id])}
                   onPointerDown={() => setOrder((o) => [...o.filter((x) => x !== p.id), p.id])}

@@ -60,3 +60,23 @@
   outline: 2px solid var(--focus);
   outline-offset: 6px;
 }
+
+/* Behind an expanded card: the rest of the page dims so the card has the room to itself. */
+.overlay {
+  position: absolute;
+  left: -6000px;
+  top: -6000px;
+  width: 12000px;
+  height: 12000px;
+  z-index: 1000;
+  background: rgba(14, 13, 12, 0.84);
+  cursor: zoom-out;
+}
+
+.cards .card {
+  cursor: zoom-in;
+}
+
+.cards .card[data-expanded] {
+  cursor: zoom-out;
+}
