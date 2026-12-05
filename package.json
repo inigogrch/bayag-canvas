@@ -10,7 +10,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "catalog:fetch": "tsx scripts/catalog-fetch.ts",
-    "catalog:build": "tsx scripts/catalog-build.ts"
+    "catalog:build": "tsx scripts/catalog-build.ts",
+    "catalog:fetch:moma": "tsx scripts/catalog-fetch-moma.ts",
+    "catalog:build:moma": "tsx scripts/catalog-build-moma.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
