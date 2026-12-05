@@ -1,57 +1,134 @@
 /*
- * The museum and type-of-art choices, top centre over the wall: the masthead is top left, the zoom
- * top right, the caption bottom left, the create bar bottom centre. A working default; restyle freely.
+ * The filters as a sentence, top centre over the wall: the masthead is top left, the zoom top right,
+ * the caption bottom left, the create bar bottom centre.
  */
-.filters {
+.sentence {
   position: fixed;
-  top: var(--space-2);
+  top: var(--space-4);
   left: 50%;
-  z-index: 2;
-  display: grid;
-  justify-items: center;
-  width: max-content;
+  z-index: 3;
   transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.group {
-  display: flex;
-  min-width: 0; /* a fieldset is as wide as its content unless told otherwise */
-  max-width: 100%;
   margin: 0;
-  padding: 0 var(--space-1);
-  border: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  pointer-events: auto;
-}
-
-.group::-webkit-scrollbar {
-  display: none;
-}
-
-/* Named for screen readers; the choices speak for themselves on screen. */
-.legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  padding: 8px 18px;
+  border-radius: var(--radius-round);
+  /* A strong blur and a fairly solid fill, so the words read over any piece behind them. */
+  background: rgba(21, 20, 18, 0.74);
+  -webkit-backdrop-filter: blur(28px) saturate(1.2);
+  backdrop-filter: blur(28px) saturate(1.2);
+  box-shadow: 0 0 0 1px rgba(244, 241, 234, 0.05) inset, 0 6px 20px rgba(0, 0, 0, 0.25);
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
-/* The whole label is the hit area, 44 px tall; the pill inside is what shows. */
+.phrase {
+  position: relative;
+  display: inline-block;
+}
+
+/* A quiet button: underlined words, no box. The underline deepens to show focus or an open menu. */
+.choice {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(244, 241, 234, 0.35);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color var(--duration-fast) var(--ease-out), scale 150ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (hover: hover) {
+  .choice:hover {
+    text-decoration-color: var(--text);
+  }
+}
+
+.choice:focus-visible,
+.choice[aria-expanded='true'] {
+  outline: none;
+  text-decoration-color: var(--text);
+  text-decoration-thickness: 2px;
+}
+
+.caret {
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+/* The menu: below the pill, centred under its phrase. */
+.menu {
+  position: absolute;
+  top: calc(100% + 18px);
+  left: 50%;
+  width: 260px;
+  margin-left: -130px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(31, 30, 27, 0.94);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 0 0 1px rgba(244, 241, 234, 0.06) inset, 0 16px 40px rgba(0, 0, 0, 0.45);
+  text-align: left;
+  white-space: normal;
+  transform-origin: top center;
+  animation: menu-in 160ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
+}
+
+.group {
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+}
+
+.legend {
+  padding: 4px 10px 6px;
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .option {
   position: relative;
-  display: inline-flex;
-  flex: none;
+  display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 2px;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
   cursor: pointer;
 }
 
-.input {
+@media (hover: hover) {
+  .option:hover:not(:has(input:disabled)) {
+    background: rgba(244, 241, 234, 0.07);
+  }
+}
+
+.option input {
   position: absolute;
   inset: 0;
   margin: 0;
@@ -59,55 +136,36 @@
   cursor: inherit;
 }
 
-.pill {
-  padding: 6px var(--space-3);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-round);
-  background: rgba(18, 18, 18, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: var(--text-dim);
-  font-size: 13px;
-  line-height: 1.2;
-  white-space: nowrap;
-  transition:
-    background var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
+/* Keyboard focus in the menu: a soft row and an underline, never a ring. */
+.option:has(input:focus-visible) {
+  background: rgba(244, 241, 234, 0.07);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-@media (hover: hover) {
-  .option:hover .input:enabled:not(:checked) + .pill {
-    color: var(--text);
-  }
+.check {
+  opacity: 0;
+  font-size: 12px;
 }
 
-.input:checked + .pill {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--ground);
+.option:has(input:checked) .check {
+  opacity: 1;
 }
 
-.input:focus-visible + .pill {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-/* Shown but not available: the pill stays solid so it reads over bright pieces; only its words fade. */
-.input:disabled + .pill {
-  color: color-mix(in srgb, var(--text-dim) 45%, transparent);
-}
-
-.option:has(.input:disabled) {
+.option:has(input:disabled) {
+  color: rgba(244, 241, 234, 0.28);
   cursor: not-allowed;
 }
 
-/* Too narrow to sit between the masthead and the zoom: drop below them, and each row scrolls sideways. */
-@media (max-width: 1200px) {
-  .filters {
+/* Too narrow to sit between the masthead and the zoom: drop below them, and let the sentence wrap. */
+@media (max-width: 760px) {
+  .sentence {
     top: 64px;
     right: var(--space-4);
     left: var(--space-4);
-    width: auto;
     transform: none;
+    white-space: normal;
+    text-align: center;
+    border-radius: var(--radius-3);
   }
 }

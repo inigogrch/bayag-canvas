@@ -29,6 +29,15 @@ const metOnly = pieces.filter((p) => p.source === 'met')
 const onWall = () => within(screen.getByRole('list', { name: 'Wall' })).getAllByRole('button').map((b) => b.textContent)
 const picks = () => within(screen.getByRole('region', { name: 'Your picks' })).getAllByRole('button', { name: /^Remove/ }).map((b) => b.getAttribute('aria-label'))
 
+// The filters read as a sentence, "Showing {type} from {museum}", whose two phrases open menus.
+const sentence = () => screen.getByText((_, el) => el?.tagName === 'P' && Boolean(el.textContent?.startsWith('Showing')))
+const said = () => sentence().textContent?.replace(/▾/g, '')
+const phrase = (which: 'kind' | 'museum') => within(sentence()).getAllByRole('button')[which === 'kind' ? 0 : 1]
+async function choose(user: ReturnType<typeof userEvent.setup>, which: 'kind' | 'museum', name: string) {
+  await user.click(phrase(which))
+  await user.click(screen.getByRole('radio', { name }))
+}
+
 beforeEach(() => sessionStorage.clear())
 afterEach(cleanup)
 
@@ -36,13 +45,13 @@ describe('MuseumWall', () => {
   it('shows both museums at first, narrows the wall to one, and keeps picks from the other in the create bar', async () => {
     const user = userEvent.setup()
     render(<MuseumWall pieces={pieces} />)
-    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
+    expect(said()).toBe('Showing every type of art from both museums')
     expect(onWall()).toHaveLength(6)
     await user.tab()
-    expect(screen.getByRole('radio', { name: 'All' })).toHaveFocus()
+    expect(phrase('kind')).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Harbour at first light' }))
-    await user.click(screen.getByRole('radio', { name: 'MoMA' }))
+    await choose(user, 'museum', 'MoMA')
     expect(onWall()).toEqual(['Woman in a red shawl', 'Linen study, pale', 'Night garden with lanterns'])
     expect(picks()).toEqual(['Remove Harbour at first light'])
 
@@ -53,7 +62,8 @@ describe('MuseumWall', () => {
   it('narrows by type within the chosen museum and offers only the types it has', async () => {
     const user = userEvent.setup()
     render(<MuseumWall pieces={pieces} />)
-    await user.click(screen.getByRole('radio', { name: 'MoMA' }))
+    await choose(user, 'museum', 'MoMA')
+    await user.click(phrase('kind'))
     expect(screen.getByRole('radio', { name: 'Design & objects' })).toBeDisabled()
     await user.click(screen.getByRole('radio', { name: 'Works on paper' }))
     expect(onWall()).toEqual(['Woman in a red shawl', 'Night garden with lanterns'])
@@ -62,26 +72,27 @@ describe('MuseumWall', () => {
   it('falls back to every type when the new museum has none of the chosen one', async () => {
     const user = userEvent.setup()
     render(<MuseumWall pieces={pieces} />)
-    await user.click(screen.getByRole('radio', { name: 'Design & objects' }))
+    await choose(user, 'kind', 'Design & objects')
     expect(onWall()).toEqual(['Gilded box with cranes'])
-    await user.click(screen.getByRole('radio', { name: 'MoMA' }))
-    expect(screen.getByRole('radio', { name: 'All types' })).toBeChecked()
+    await choose(user, 'museum', 'MoMA')
+    expect(said()).toBe('Showing every type of art from MoMA')
     expect(onWall()).toHaveLength(3)
   })
 
   it('remembers the choice for the session, and falls back to every museum when the remembered one has no pieces', async () => {
     const user = userEvent.setup()
     const first = render(<MuseumWall pieces={pieces} />)
-    await user.click(screen.getByRole('radio', { name: 'MoMA' }))
+    await choose(user, 'museum', 'MoMA')
     first.unmount()
 
     const again = render(<MuseumWall pieces={pieces} />)
-    expect(screen.getByRole('radio', { name: 'MoMA' })).toBeChecked()
+    expect(said()).toBe('Showing every type of art from MoMA')
     again.unmount()
 
     render(<MuseumWall pieces={metOnly} />)
+    expect(said()).toBe('Showing every type of art from both museums')
+    await user.click(phrase('museum'))
     expect(screen.getByRole('radio', { name: 'MoMA' })).toBeDisabled()
-    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
     expect(onWall()).toHaveLength(3)
   })
 })

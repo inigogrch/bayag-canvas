@@ -7,7 +7,21 @@ export const copy = {
   wallFilters: {
     museumGroup: 'Museum',
     kindGroup: 'Type of art',
-    museums: { all: 'All', met: 'Met', moma: 'MoMA' },
+    /** The filters read as one sentence: "Showing {kind} from {museum}". */
+    showing: 'Showing',
+    from: 'from',
+    kindPhrases: {
+      all: 'every type of art',
+      painting: 'paintings',
+      sculpture: 'sculpture',
+      paper: 'works on paper',
+      photograph: 'photographs',
+      object: 'design & objects',
+      textile: 'textiles & fashion',
+    },
+    museumPhrases: { all: 'both museums', met: 'the Met', moma: 'MoMA' },
+    /** The options in the museum menu. */
+    museums: { all: 'Both museums', met: 'Met', moma: 'MoMA' },
     kinds: {
       all: 'All types',
       painting: 'Paintings',

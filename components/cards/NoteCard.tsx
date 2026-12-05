@@ -3,6 +3,7 @@
 import type { TasteCard } from '@/lib/contracts/taste-card'
 import { cardCopy } from '@/content/card-copy'
 import { Paperclip } from './Paperclip'
+import { Printed } from './Printed'
 import { HAND, INK, INK_SOFT, SANS, SERIF, Sheet } from './Sheet'
 
 export const NOTE_W = 300
@@ -44,7 +45,8 @@ export function NoteCard({
   return (
     <div style={{ position: 'relative', width: NOTE_W, height: NOTE_H }}>
       <Sheet w={NOTE_W} h={NOTE_H} seed={seed} salt="note" tone={tone} hue={hue} chroma={chroma}>
-        <div style={{ position: 'absolute', inset: '22px 24px', display: 'flex', flexDirection: 'column', color: INK }}>
+        {/* Everything printed on the card reads as ink on the paper, not type laid over it. */}
+        <Printed seed={seed} style={{ position: 'absolute', inset: '22px 24px', display: 'flex', flexDirection: 'column', color: INK }}>
           <h3 style={{ margin: '4px 0 14px', fontFamily: SERIF, fontWeight: 400, fontSize: headSize, lineHeight: 1.05, letterSpacing: '-0.01em', textWrap: 'balance' }}>
             {name}
           </h3>
@@ -68,7 +70,7 @@ export function NoteCard({
               </div>
             ))}
           </dl>
-        </div>
+        </Printed>
       </Sheet>
 
       {card.message && (
