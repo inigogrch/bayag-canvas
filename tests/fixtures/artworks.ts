@@ -16,6 +16,7 @@ const templates: Template[] = [
     medium: 'Oil on canvas',
     classification: 'Paintings',
     department: 'European Paintings',
+    kind: 'painting',
     tags: ['Boats', 'Seascapes'],
     thumb: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAMAAAC+Ge+yAAAACVBMVEVPbXrA1t8bKkGWF9MkAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVQI12NgggIGPAw8gBEKMBkAE54AWRjdHqYAAAAASUVORK5CYII=',
     imageId: null,
@@ -36,6 +37,7 @@ const templates: Template[] = [
     medium: 'Gilt bronze, lacquer',
     classification: 'Metalwork',
     department: 'European Sculpture and Decorative Arts',
+    kind: 'object',
     tags: ['Birds', 'Boxes'],
     thumb: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAMAAAD6Ou7DAAAACVBMVEXIsnqMWisrHQ4cmdXDAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFUlEQVQI12NgQgIMuDlEAkYkgMIBABlkAGEMYYOXAAAAAElFTkSuQmCC',
     imageId: null,
@@ -57,6 +59,7 @@ const templates: Template[] = [
     medium: 'Woodblock print; ink and color on paper',
     classification: 'Prints',
     department: 'Asian Art',
+    kind: 'paper',
     tags: ['Trees', 'Winter'],
     thumb: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMCAMAAABoQAyvAAAACVBMVEVrj3HZ5MgeOy9HFgxaAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFUlEQVQI12NgggIGPAxiACMU4GEAABksAGGpz8DyAAAAAElFTkSuQmCC',
     imageId: null,
@@ -77,6 +80,7 @@ const templates: Template[] = [
     medium: 'Pastel on paper',
     classification: 'Drawings',
     department: 'Drawings and Prints',
+    kind: 'paper',
     tags: ['Portraits', 'Women'],
     thumb: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAMAAAC67D+PAAAACVBMVEWyOkg6DxTyxsIgWHJIAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVQI12NghAMGgkyCgAkOsDMBEgwAZXuL9qoAAAAASUVORK5CYII=',
     imageId: null,
@@ -97,6 +101,7 @@ const templates: Template[] = [
     medium: 'Graphite and gesso on linen',
     classification: 'Paintings',
     department: 'Modern and Contemporary Art',
+    kind: 'painting',
     tags: ['Abstraction'],
     thumb: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAMAAAC+Ge+yAAAACVBMVEXYy7C3qYvt5tatC5FIAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVQI12NgggIGPAw8gBEKMBkAE54AWRjdHqYAAAAASUVORK5CYII=',
     imageId: null,
@@ -117,6 +122,7 @@ const templates: Template[] = [
     medium: 'Watercolor and gouache on paper',
     classification: 'Drawings',
     department: 'Drawings and Prints',
+    kind: 'paper',
     tags: ['Gardens', 'Night'],
     thumb: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAJCAMAAAAxZj1mAAAACVBMVEVtWozJtuQkGzWVo2WZAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFUlEQVQI12NgQgIMuDlEAkYkgJsDAB6fAG3aFGZbAAAAAElFTkSuQmCC',
     imageId: null,
@@ -144,6 +150,11 @@ export function sampleArtwork(n: number, overrides: Partial<Artwork> = {}): Artw
     museumUrl: `https://example.test/art/${n}`,
     ...overrides,
   }
+}
+
+// Piece n (from 1) as if it came from MoMA: the same made-up templates under a moma- id.
+export function sampleMomaArtwork(n: number, overrides: Partial<Artwork> = {}): Artwork {
+  return sampleArtwork(n, { id: `moma-${n}`, source: 'moma', culture: null, ...overrides })
 }
 
 export function sampleArtworks(count: number): Artwork[] {

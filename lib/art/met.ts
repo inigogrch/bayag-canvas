@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Artwork } from '@/lib/contracts/artwork'
+import { metKind } from './kind'
 
 // What a Met object record says about a piece; the catalog build adds the image fields.
 export type MetMuseumFields = Omit<Artwork, 'thumb' | 'width' | 'height' | 'colors'>
@@ -24,6 +25,7 @@ const metRecordSchema = z.object({
   objectBeginDate: z.number().int().nullish(),
   objectEndDate: z.number().int().nullish(),
   culture: text,
+  objectName: text,
   medium: text,
   classification: text,
   department: text,
@@ -60,6 +62,9 @@ export function metMuseumFields(raw: unknown): MetRecordResult {
   if (!title) return { usable: false, reason: 'no title' }
 
   const sourceId = String(record.objectID)
+  const medium = clean(record.medium)
+  const classification = clean(record.classification)
+  const department = clean(record.department)
   return {
     usable: true,
     fields: {
@@ -73,9 +78,10 @@ export function metMuseumFields(raw: unknown): MetRecordResult {
       dateStart: record.objectBeginDate ?? null,
       dateEnd: record.objectEndDate ?? null,
       culture: clean(record.culture),
-      medium: clean(record.medium),
-      classification: clean(record.classification),
-      department: clean(record.department),
+      medium,
+      classification,
+      department,
+      kind: metKind({ classification, objectName: clean(record.objectName), medium, department }),
       tags: (record.tags ?? []).flatMap((tag) => clean(tag.term) ?? []),
       imageSmall,
       imageLarge: cleanUrl(record.primaryImage) ?? imageSmall,

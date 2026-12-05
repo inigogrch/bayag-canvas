@@ -173,7 +173,7 @@ describe('Envelope', () => {
   it('opens from a labelled button and keeps the card unreachable until then', () => {
     const onOpen = vi.fn()
     const { container, rerender } = render(
-      <Envelope open={false} onOpen={onOpen} to="Ada" from="Sam" titles={['Harbour at first light', null]}>
+      <Envelope open={false} onOpen={onOpen} to="Ada" from="Sam" titles={['Harbour at first light', null]} sources={['met', 'met']}>
         <button type="button">inside the card</button>
       </Envelope>,
     )
@@ -185,7 +185,7 @@ describe('Envelope', () => {
     expect(container.textContent).toContain('II. Untitled')
 
     rerender(
-      <Envelope open onOpen={onOpen} to="Ada" from="Sam" titles={['Harbour at first light']}>
+      <Envelope open onOpen={onOpen} to="Ada" from="Sam" titles={['Harbour at first light']} sources={['met']}>
         <button type="button">inside the card</button>
       </Envelope>,
     )
@@ -195,13 +195,43 @@ describe('Envelope', () => {
 
   it('prints no sender line when there is no name', () => {
     const { container } = render(
-      <Envelope open={false} onOpen={noop} to={null} from={null} titles={[]}>
+      <Envelope open={false} onOpen={noop} to={null} from={null} titles={[]} sources={[]}>
         <div />
       </Envelope>,
     )
     expect(screen.getByRole('button', { name: 'Open the envelope' })).toBeTruthy()
     expect(container.textContent).toContain('For you')
     expect(container.textContent).not.toContain('from ')
+  })
+
+  it.each([
+    {
+      museums: 'the Met alone',
+      sources: ['met', 'met'] as const,
+      about: 'Two works, chosen from the public-domain collection of a museum on Fifth Avenue, and put together as a card for one person.',
+      seal: 'THE MUSEUM CARD · PUBLIC DOMAIN · FIFTH AVENUE ·',
+    },
+    {
+      museums: 'MoMA alone',
+      sources: ['moma', 'moma'] as const,
+      about: 'Two works, chosen from the early modern collection of a museum on 53rd Street, and put together as a card for one person.',
+      seal: 'THE MUSEUM CARD · EARLY MODERN · 53RD STREET ·',
+    },
+    {
+      museums: 'both museums',
+      sources: ['moma', 'met'] as const,
+      about: 'Two works, chosen from the collections of two museums in New York, and put together as a card for one person.',
+      seal: 'THE MUSEUM CARD · TWO MUSEUMS · NEW YORK CITY ·',
+    },
+  ])('names where the pieces came from for $museums', ({ sources, about, seal }) => {
+    const { container } = render(
+      <Envelope open={false} onOpen={noop} to={null} from={null} titles={['Harbour at first light', null]} sources={[...sources]}>
+        <div />
+      </Envelope>,
+    )
+    const printed = Array.from(container.querySelectorAll('tspan'), (t) => t.textContent).join(' ')
+    expect(printed).toContain(about)
+    expect(container.textContent).toContain(seal)
   })
 })
 

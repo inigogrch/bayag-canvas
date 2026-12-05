@@ -4,12 +4,12 @@ For Prayag and Benjamin, and for any agent working with either. It describes the
 
 ## What we are building
 
-People wander an endless wall of public-domain artworks from the Met and pick up to five pieces for someone: whatever resonates with them as the sender. They get a card made from those pieces. It arrives in an envelope, opens, folds and flips. It carries the pieces, a palette taken from the pieces' pixels, and a name and short note written by a vision model that looks at the chosen works. The note narrates the taste and art style of the selection. The sender can add who it is from, who it is for, and a few lines of their own, and gets a link to send. The tone is fun.
+People wander an endless wall of artworks, public-domain works from the Met and early modern works from MoMA, and pick up to five pieces for someone: whatever resonates with them as the sender. They get a card made from those pieces. It arrives in an envelope that opens and deals out a note card and a card for each piece. It carries the pieces, a palette taken from the pieces' pixels, and a name and short note written by a vision model that looks at the chosen works. The note narrates the taste and art style of the selection. The sender can add who it is from, who it is for, and a few lines of their own, and gets a link to send. The tone is fun.
 
 ## How it works now: three pages
 
-1. **The wall, `/`.** `app/page.tsx` reads the whole catalog on the server and hands a trimmed list to `containers/MuseumWall.tsx`, which renders `components/museum/MuseumCanvas.tsx` and `CreateBar`. Picks (up to five) and the place on the wall are kept in the browser's session storage.
-2. **Making the card, `/create?pieces=a,b,c`.** `containers/CreateCard.tsx` shows the picks, asks for the optional names and lines, then calls the engine twice: `POST /api/card` builds the card, `POST /api/card/reading` asks Claude for the name and note. It waits at least `flowConfig.minMakingMs`, then goes to the card's link. If the note fails it shows the real message, a retry, and a way to open the card without the note.
+1. **The wall, `/`.** `app/page.tsx` reads the whole catalog on the server and hands a trimmed list to `containers/MuseumWall.tsx`, which renders `components/museum/MuseumCanvas.tsx`, `WallFilters` and `CreateBar`. The wall has two controls: a museum switch (All · Met · MoMA) and a type-of-art filter. They narrow only what the wall shows (`lib/art/wall-filter.ts`); picks from a hidden museum or type stay in the create bar, and a choice with no pieces is shown but cannot be chosen. Picks (up to five), the place on the wall and the two choices are kept in the browser's session storage, under the keys in `lib/picks.ts`. On a touch screen the wall stops zooming out sooner than on a desktop (`touchMinScale` in `components/museum/canvas.ts`): fully zoomed out, a phone's browser ran out of memory and reloaded the page.
+2. **Making the card, `/create?pieces=a,b,c`.** `containers/CreateCard.tsx` shows the picks laid out beside the form (`components/flow/PicksBoard.tsx`), asks for the optional names and lines, then calls the engine twice: `POST /api/card` builds the card, `POST /api/card/reading` asks Claude for the name and note. While that runs the picks gather into a stack and the front piece paints itself in (`components/painting/`, drawn with WebGL). The card's link opens once the note is back, `flowConfig.minMakingMs` has passed, the painting has finished (or nine seconds have gone by without it reporting) and the stack has left. If the note fails it shows the real message, a retry, and a way to open the card without the note.
 3. **The card, `/c/<link>`.** `containers/SharedCard.tsx` rebuilds the card from the link and renders the card step of `components/flow/FlowStage.tsx`: the envelope on the table, which opens and deals out a note card and a card for each piece (`components/cards/`), with the link, two ways to send it, and the way back to the museum. The sender and the person they send it to see the same page.
 
 Live at https://bayag-canvas.vercel.app. The earlier address, https://museum-card.vercel.app, still works and must stay attached: cards made before the rename carry it in their links.
@@ -30,10 +30,11 @@ The link itself carries the card (pieces, names, the sender's lines, the note), 
 
 ```
 experience (Prayag)
-  components/        museum/ (wall, create bar), flow/ (create page parts, card step), card/, envelope/
+  components/        museum/ (wall, filters, create bar), flow/ (create page parts, card step),
+                     painting/ (the painted piece on the create page), envelope/, cards/ (the dealt cards), card/
   styles/            tokens.css, fonts.ts, motion.ts
   content/           reading-voice.ts (how the note should sound), copy.ts (every line a person reads)
-  app/page.tsx, app/create/, app/dev/ (the bench)
+  app/page.tsx, app/create/, app/dev/ (the bench, with /dev/cards, /dev/paint and /dev/stack)
   containers/MuseumWall.tsx, containers/CreateCard.tsx
   lab/               standalone tools; excluded from the app's typecheck and build
 
@@ -51,8 +52,8 @@ engine (Benjamin)
 
 1. **The routes.** `POST /api/card` takes `{ pieces, from?, to?, message? }` and returns a `TasteCard` with no note yet. `POST /api/card/reading` takes `{ pieces }` and returns `{ reading, fonts }`. Errors come back as `{ error: { message } }` with a message meant to be shown. The shapes and their checks are in `lib/contracts/api.ts`.
 2. **The link.** `encodeCardPayload(card)` from `lib/card/link.ts` turns a finished card into the last part of `/c/<link>`.
-3. **The card step.** `SharedCard` hands `FlowStage` a `view` whose step is `card`. What is live in it: `view.card` (never null), `view.fold` (`closed`, `open`, `back`), `view.reading` (`ready`, `pending` during a retry, or `failed` with the real message), `view.shareUrl` (this page's address) and the actions `openCard`, `closeCard`, `flipCard`, `retryReading`, `backToMuseum` (to the wall, picks kept) and `startOver` (forgets the picks and loads the wall fresh, so a new run starts clean). The other steps and actions of `FlowView` belong to an earlier one-page flow that no page uses now.
-4. **The card's colours and fonts arrive as CSS variables.** `CardSpread` (the dealt cards) keeps `style={cardVars(card)}` on its root, as the folding card did: `--color-ground`, `--color-ink`, `--color-primary`, `--color-accent`, `--color-support-1` to `--color-support-3`, `--font-heading`, `--font-body`. Bake no colour or typeface into the card. The card is dark by default; `flowConfig.cardGround` switches it to light.
+3. **The card step.** `SharedCard` hands `FlowStage` a `view` whose step is `card`. What is live in it: `view.card` (never null), `view.fold` (`closed`, `open`, `back`), `view.reading` (`ready`, `pending` during a retry, or `failed` with the real message), `view.shareUrl` (this page's address) and the actions `openCard`, `closeCard`, `flipCard`, `retryReading`, `backToMuseum` (to the wall, picks kept) and `startOver` (forgets the picks and the wall's museum and type choice, then loads the wall fresh, so a new run starts clean). The other steps and actions of `FlowView` belong to an earlier one-page flow that no page uses now.
+4. **The card's colours arrive as CSS variables.** `CardSpread` (the dealt cards) keeps `style={cardVars(card)}` on its root, as the folding card did: `--color-ground`, `--color-ink`, `--color-primary`, `--color-accent`, `--color-support-1` to `--color-support-3`, `--font-heading`, `--font-body`. Bake no colour into the card. The card is dark by default; `flowConfig.cardGround` switches it to light. Since the app was set in Geist, the envelope and the dealt cards print in Geist and Geist Serif (`SANS` and `SERIF` in `components/envelope/envelope.config.ts`) and no longer read the two font variables. The model still chooses a font pairing and the link still carries it; only the bench's folding card shows it.
 5. **Sending.** `components/flow/ShareLinks.tsx` sits in the card step's footer: the link in a field, Copy link, and Share where the device has a share sheet. Its wording is in `content/copy.ts` under `share`. Restyle it freely; keep its two props (`url`, `card`).
 6. **The folding card.** `components/card/` holds an earlier single card that opens, folds and flips. No page uses it since the envelope began dealing separate cards; only the bench shows it. Keep it or remove it.
 7. **The note's voice.** `content/reading-voice.ts` is read into the model's instructions: tone, length, what to talk about. The engine adds the rules that keep it honest (describe what is visible, take facts only from the museum record) and checks the result loosely. Names typed by the sender are never sent to the model.
@@ -63,7 +64,8 @@ engine (Benjamin)
 `Artwork` (`lib/contracts/artwork.ts`), one museum piece:
 
 - `id`, `title`, `artist`, `artistDisplayBio`, `dateText`, `dateStart`, `dateEnd`, `culture`, `medium`, `classification`, `department`, `tags`
-- `thumb`: the piece's image, a local file 480 px wide. Use it for every image. `width` and `height` give its proportions.
+- `source`: the museum the piece comes from, `met` or `moma`. `kind`: its type of art (`painting`, `sculpture`, `paper`, `photograph`, `object` or `textile`), worked out when the catalog is built. The labels people read are in `content/copy.ts` under `wallFilters`.
+- `thumb`: the piece's image, a local file up to 480 px wide (some MoMA images are narrower). Use it for every image. `width` and `height` give its proportions.
 - `imageSmall`, `imageLarge`, `museumUrl`: addresses at the museum. Links only, never an image source: the museum blocks busy visitors, and the app must not depend on it during a demo.
 - `colors`: its dominant colours from its pixels, most prominent first.
 
@@ -100,7 +102,7 @@ Deployed, the same key goes in the host's environment variables. Use the product
 - Animate with `motion` (`motion/react`). Give every animation a reduced-motion alternative. Everything clickable works from the keyboard with a visible focus state.
 - Never show an internal id, a raw status word or a raw negative year to a person.
 - This project runs a recent Next.js that differs from older versions. Read the guide under `node_modules/next/dist/docs/` before writing page, route or config code.
-- Nothing in the running app calls the Met. Only `scripts/` does, slowly.
+- Nothing in the running app calls the Met or MoMA. Only `scripts/` does, slowly: `pnpm catalog:fetch` for the Met and `pnpm catalog:fetch:moma` for MoMA. `pnpm catalog:build` and `pnpm catalog:build:moma` turn their caches into the two catalogs offline.
 - Pull before you start, and check every branch, not only `main`. Run `pnpm lint && pnpm typecheck && pnpm test` before handing work back.
 
 ## Decided
@@ -110,17 +112,27 @@ Deployed, the same key goes in the host's environment variables. Use the product
 3. The note is written by the model and narrates the taste and art style of the selection. The sender can add lines of their own.
 4. Names are optional.
 5. The wall and the create page are Prayag's design. The engine's first grid and one-page flow were removed.
+6. The wall also shows early modern works from MoMA, beside the Met's. One card can mix both museums.
+7. "Start over" clears the picks and the wall's museum and type choice, so a demo can be repeated from a clean wall.
 
 ## Open
 
 For Prayag:
 - At phone width the dealt cards scale down until the note's text is very small.
+- Phones cannot zoom the wall out as far as a desktop. The limit is a memory budget, `museumConfig.zoom.touchPixelBudget` (about 0.44 on a 390 px phone, against 0.18). It is a stopgap worked out from the code, not measured on a phone: the wall is one layer drawn at full size and scaled down, so the further out it goes the more memory it takes. Drawing the wall at its on-screen size would lift the limit.
+- The envelope and the dealt cards now draw their paper and shadows once as images and only move them while they open and deal (`components/envelope/flat.ts`, `paper.tsx`, `CardSpread.tsx`). When you change them, keep CSS filters and live SVG filters off anything that turns, flies or fades, or phones stutter again. `Envelope.paint.test.tsx` and `CardSpread.paint.test.tsx` guard this.
 - The envelope's seal still reads "The Museum Card" (`content/envelope-copy.ts`, `sealRing`), with an M at its centre. The app is now called Bayag Canvas; the lettering is part of the artwork, so it was left alone.
 - The share controls and the footer of the card step are plain. Restyle them.
+- The museum switch and the type-of-art filter over the wall (`components/museum/WallFilters.tsx`) are a plain working default. Restyle them.
+- The envelope's words now follow where the card's pieces came from: the sentence inside the left flap and the words around the seal have one wording for the Met alone (as before), one for MoMA alone and one for both. All three are in `content/envelope-copy.ts`; rewrite them freely.
+- The seal still prints "1870", the Met's founding year, on every envelope, including cards of MoMA pieces (`components/envelope/ink.tsx`).
 - Stand-ins left from the first one-page flow that no page uses: `FlowStage`'s museum, details and making branches, `ArtTile`, `TilePlaceholder`, `PieceLabel`, `PickTray`, and the folding card in `components/card/`. Only the bench renders them.
 
 For Benjamin:
-- The opening animation stutters on phones. A fix is in progress that draws the paper and ink textures once instead of on every frame; it changes `components/envelope/` and `components/cards/` without changing the look.
+- The fix for the stuttering opening animation is live. It was measured in Chrome only; confirm it on an iPhone, and that the paper still looks like paper there.
+- MoMA's terms allow downloading its images for non-commercial, educational use and ask permission for wider publication. The works shown are dated 1880 to 1930 by artists who died by 1955, but whether the public site and the public repo may carry the images is a decision still to make.
+- Two MoMA works rest on dates that are not a person's life: one by a design workshop (Atelier Martine) and one by a two-name firm (Cassey & Riley). Both are dated 1930 or earlier.
+- The model still picks a font pairing for every card, and nothing shows it since the cards were set in Geist. Use it again or stop asking for it.
 - `/api/artworks` is unused now that the wall reads the catalog on the server. Remove it or keep it for a later search.
 - The note route is open to anyone who has the address. Spending is capped by the Anthropic account's credit.
 - Cards are not stored. Short links, a code to scan, or a record of cards made would need a small database.

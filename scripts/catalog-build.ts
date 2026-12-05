@@ -8,17 +8,12 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import sharp from 'sharp'
 import { z } from 'zod'
-import { dominantColors } from '@/lib/art/colors'
 import { metMuseumFields } from '@/lib/art/met'
 import { shuffleWithSeed } from '@/lib/art/seeded-random'
 import { artworkSchema, type Artwork } from '@/lib/contracts/artwork'
+import { processImage } from './catalog-image'
 
-const THUMB_WIDTH = 480
-const THUMB_QUALITY = 70
-// Colours are taken from a small copy of the image; that is plenty for the dominant ones.
-const COLOR_SAMPLE_SIZE = 96
 const CATALOG_ORDER_SEED = 20261205
 const THUMB_FILE = /^met-\d+\.webp$/
 
@@ -86,7 +81,7 @@ export async function buildCatalog({ cacheDir, catalogFile, artDir, log }: Build
       drop('fewer than three colours in the image')
       continue
     }
-    items.push({ ...result.fields, thumb: `/art/${thumbName}`, ...image })
+    items.push({ ...result.fields, thumb: `/art/${thumbName}`, width: image.width, height: image.height, colors: image.colors })
   }
 
   const catalog = catalogFileSchema.parse({ items: shuffleWithSeed(items, CATALOG_ORDER_SEED) })
@@ -102,22 +97,6 @@ export async function buildCatalog({ cacheDir, catalogFile, artDir, log }: Build
   for (const [reason, count] of Object.entries(dropped).sort((a, b) => b[1] - a[1])) log(`  dropped, ${reason}: ${count}`)
   log(`Removed ${stale.length} images of pieces no longer in the catalog.`)
   return { read: ids.length, kept: items.length, dropped, removedImages: stale.length }
-}
-
-// Writes the piece's WebP and reads its pixel size and dominant colours.
-async function processImage(source: string, thumbFile: string) {
-  const meta = await sharp(source).metadata()
-  const { width, height } = meta.autoOrient
-  const sample = await sharp(source)
-    .autoOrient()
-    .resize(COLOR_SAMPLE_SIZE, COLOR_SAMPLE_SIZE, { fit: 'inside' })
-    .removeAlpha()
-    .toColourspace('srgb')
-    .raw()
-    .toBuffer({ resolveWithObject: true })
-  const colors = dominantColors(sample.data, sample.info.channels)
-  await sharp(source).autoOrient().resize({ width: THUMB_WIDTH }).webp({ quality: THUMB_QUALITY }).toFile(thumbFile)
-  return { width, height, colors }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

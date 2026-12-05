@@ -3,6 +3,7 @@
 import { motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { envelopeCopy } from '@/content/envelope-copy'
+import type { ArtSource } from '@/lib/contracts/artwork'
 import { SANS, SERIF, envelopeConfig, LAB_CARD_WIDTH, lightVec, printInk, type EnvelopeConfig } from './envelope.config'
 import { blurredGradientImage, dropShadowImage, paddedStyle, type Padded } from './flat'
 import { flipX, flipY, toD, wobblePoints, type Pt } from './geometry'
@@ -67,6 +68,8 @@ export interface EnvelopeProps {
   from: string | null
   /** Titles of the chosen pieces, in pick order. */
   titles: (string | null)[]
+  /** Which museum each chosen piece came from, in pick order: the envelope's wording names them. */
+  sources: ArtSource[]
   /** The card, laid out at CARD_WIDTH × CARD_HEIGHT. */
   children: ReactNode
   /** Called once the flaps have finished opening. */
@@ -80,7 +83,7 @@ export interface EnvelopeProps {
  * asks to open it; the flaps then open in turn (top, bottom, right, left) to show the card.
  * With reduced motion it crossfades between closed and open instead.
  */
-export function Envelope({ open, onOpen, to, from, titles, children, onOpened, liftCard = true }: EnvelopeProps) {
+export function Envelope({ open, onOpen, to, from, titles, sources, children, onOpened, liftCard = true }: EnvelopeProps) {
   const cfg: EnvelopeConfig = envelopeConfig
   const [lx, ly] = lightVec(cfg)
   const printId = useSvgId()
@@ -181,7 +184,8 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
 
   const fromLine = envelopeCopy.fromLine(from)
   const forLine = envelopeCopy.forLine(to)
-  const aboutLines = wrap(envelopeCopy.about(titles.length, to), 24)
+  const aboutLines = wrap(envelopeCopy.about(titles.length, to, sources), 24)
+  const sealRing = envelopeCopy.sealRing(sources)
   const t = (px: number) => px * K
 
   const inside: Record<Key, ReactNode> = {
@@ -269,10 +273,10 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
                   <div style={{ ...paddedStyle(geo.shadows[f.key].back, f.box.w, f.box.h), zIndex: -1 }} />
                   <Paper w={f.box.w} h={f.box.h} d={geo.flaps[f.key].back} cfg={cfg} salt={`out${f.key}`} tone="outside" creases={f.key === 'top'}>
                     <HingeCrease def={f} cfg={cfg} side="back" />
-                    {f.key === 'top' && <SealMarks cfg={cfg} x={sealX} y={sealY} size={sealSize} ring={envelopeCopy.sealRing} />}
+                    {f.key === 'top' && <SealMarks cfg={cfg} x={sealX} y={sealY} size={sealSize} ring={sealRing} />}
                     {f.key === 'bottom' && (
                       <g transform={`translate(0 ${-(BH - FT)})`}>
-                        <SealMarks cfg={cfg} x={sealX} y={sealY} size={sealSize} ring={envelopeCopy.sealRing} excludeD={geo.flaps.top.back} />
+                        <SealMarks cfg={cfg} x={sealX} y={sealY} size={sealSize} ring={sealRing} excludeD={geo.flaps.top.back} />
                       </g>
                     )}
                   </Paper>

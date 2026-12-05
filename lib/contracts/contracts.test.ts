@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sampleArtwork } from '@/tests/fixtures/artworks'
 import { sampleCard, sampleCardWithoutReading } from '@/tests/fixtures/card'
-import { artworkSchema } from './artwork'
+import { artworkSchema, type Artwork } from './artwork'
 import { apiErrorSchema, artworkPageSchema, cardRequestSchema, readingRequestSchema, readingResponseSchema } from './api'
 import { readingSchema, tasteCardSchema, type TasteCard } from './taste-card'
 import { foldStateSchema, readingStatusSchema } from './flow'
@@ -28,6 +28,14 @@ describe('artworkSchema', () => {
 
   it('rejects an unknown source', () => {
     expect(artworkSchema.safeParse({ ...sampleArtwork(1), source: 'louvre' }).success).toBe(false)
+  })
+
+  it('requires one of the six types of art', () => {
+    expect(artworkSchema.safeParse(sampleArtwork(1, { kind: 'sculpture' })).success).toBe(true)
+    expect(artworkSchema.safeParse({ ...sampleArtwork(1), kind: 'other' }).success).toBe(false)
+    const withoutKind: Partial<Artwork> = sampleArtwork(1)
+    delete withoutKind.kind
+    expect(artworkSchema.safeParse(withoutKind).success).toBe(false)
   })
 })
 

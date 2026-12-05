@@ -324,6 +324,7 @@ export function Bench() {
               to={envelopeNames === 'both' ? 'Ada' : null}
               from={envelopeNames === 'both' ? 'Sam' : null}
               titles={sampleCard().pieces.map((p) => p.title)}
+              sources={sampleCard().pieces.map((p) => p.source)}
             >
               <CardScene
                 card={sampleCard()}

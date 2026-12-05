@@ -24,6 +24,7 @@ describe('metMuseumFields', () => {
         medium: 'Oil on canvas',
         classification: null,
         department: 'The American Wing',
+        kind: 'painting',
         tags: ['Women'],
         imageSmall: 'https://images.metmuseum.org/CRDImages/ad/web-large/DT1551.jpg',
         imageLarge: 'https://images.metmuseum.org/CRDImages/ad/original/DT1551.jpg',
@@ -45,6 +46,13 @@ describe('metMuseumFields', () => {
       artistWikidataUrl: null,
       tags: [],
     })
+  })
+
+  it('works out the type of art from the object name and department when the classification is empty', () => {
+    const result = metMuseumFields(fixture('107375.json'))
+    expect(result.usable && result.fields.kind).toBe('textile')
+    const statue = metMuseumFields({ ...fixture('10065.json'), objectName: ' Statue, scribe ', department: 'Egyptian Art' })
+    expect(statue.usable && statue.fields.kind).toBe('sculpture')
   })
 
   it('trims every text field', () => {

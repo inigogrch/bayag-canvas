@@ -1,0 +1,113 @@
+/*
+ * The museum and type-of-art choices, top centre over the wall: the masthead is top left, the zoom
+ * top right, the caption bottom left, the create bar bottom centre. A working default; restyle freely.
+ */
+.filters {
+  position: fixed;
+  top: var(--space-2);
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.group {
+  display: flex;
+  min-width: 0; /* a fieldset is as wide as its content unless told otherwise */
+  max-width: 100%;
+  margin: 0;
+  padding: 0 var(--space-1);
+  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+
+.group::-webkit-scrollbar {
+  display: none;
+}
+
+/* Named for screen readers; the choices speak for themselves on screen. */
+.legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The whole label is the hit area, 44 px tall; the pill inside is what shows. */
+.option {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.pill {
+  padding: 6px var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-round);
+  background: rgba(18, 18, 18, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .option:hover .input:enabled:not(:checked) + .pill {
+    color: var(--text);
+  }
+}
+
+.input:checked + .pill {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--ground);
+}
+
+.input:focus-visible + .pill {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Shown but not available: the pill stays solid so it reads over bright pieces; only its words fade. */
+.input:disabled + .pill {
+  color: color-mix(in srgb, var(--text-dim) 45%, transparent);
+}
+
+.option:has(.input:disabled) {
+  cursor: not-allowed;
+}
+
+/* Too narrow to sit between the masthead and the zoom: drop below them, and each row scrolls sideways. */
+@media (max-width: 1200px) {
+  .filters {
+    top: 64px;
+    right: var(--space-4);
+    left: var(--space-4);
+    width: auto;
+    transform: none;
+  }
+}

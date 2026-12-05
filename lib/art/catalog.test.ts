@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { sampleArtworks } from '@/tests/fixtures/artworks'
-import { createCatalog } from './catalog'
+import metFile from '@/data/catalog/met-highlights.json'
+import momaFile from '@/data/catalog/moma-modern.json'
+import { sampleArtworks, sampleMomaArtwork } from '@/tests/fixtures/artworks'
+import { createCatalog, getCatalog, mixMuseums } from './catalog'
 
 const ids = (items: { id: string }[]) => items.map((a) => a.id)
 
@@ -38,5 +40,41 @@ describe('createCatalog', () => {
 
   it('finds pieces by id in the order asked, skipping unknown ids', () => {
     expect(ids(catalog.byIds(['met-5', 'met-404', 'met-2']))).toEqual(['met-5', 'met-2'])
+  })
+})
+
+describe('mixMuseums', () => {
+  const met = sampleArtworks(40)
+  const moma = Array.from({ length: 40 }, (_, i) => sampleMomaArtwork(i + 1))
+
+  it('keeps every piece of both museums exactly once', () => {
+    const mixed = mixMuseums(met, moma)
+    expect(mixed).toHaveLength(80)
+    expect(new Set(ids(mixed))).toEqual(new Set([...ids(met), ...ids(moma)]))
+  })
+
+  it('mixes the two museums through the list rather than one after the other', () => {
+    const sources = mixMuseums(met, moma).map((a) => a.source)
+    for (let start = 0; start < 80; start += 20) {
+      expect(new Set(sources.slice(start, start + 20))).toEqual(new Set(['met', 'moma']))
+    }
+  })
+
+  it('gives the same order every time', () => {
+    expect(ids(mixMuseums(met, moma))).toEqual(ids(mixMuseums(structuredClone(met), structuredClone(moma))))
+  })
+})
+
+describe('getCatalog', () => {
+  const catalog = getCatalog()
+
+  it('serves the pieces of both museums, mixed from the first page', () => {
+    expect(catalog.total).toBe(metFile.items.length + momaFile.items.length)
+    expect(new Set(catalog.page(0, 30).items.map((a) => a.source))).toEqual(new Set(['met', 'moma']))
+  })
+
+  it('finds pieces of either museum by id', () => {
+    const [met, moma] = [metFile.items[0].id, momaFile.items[0].id]
+    expect(ids(catalog.byIds([moma, met]))).toEqual([moma, met])
   })
 })

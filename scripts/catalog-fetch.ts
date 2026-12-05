@@ -14,19 +14,16 @@
 // one request at a time per host, about one a second. On anything other than 200 or 404
 // it waits 90 seconds and tries the same item again; after 8 tries in a row it stops.
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { metMuseumFields } from '@/lib/art/met'
 import { shuffleWithSeed } from '@/lib/art/seeded-random'
+import { isJpeg, isJson, politeGetter, save } from './polite-fetch'
 
 const API = 'https://collectionapi.metmuseum.org/public/collection'
 const QUERY = 'isHighlight=true&hasImages=true'
 const SEARCH_PAGE_SIZE = 500
-const PACE_MS = 1000
-const BLOCKED_WAIT_MS = 90_000
-const MAX_TRIES = 8
-const REQUEST_TIMEOUT_MS = 40_000
 const ID_ORDER_SEED = 20261205
 
 export interface HarvestOptions {
@@ -37,43 +34,11 @@ export interface HarvestOptions {
   log(line: string): void
 }
 
-const isJson = (body: Buffer) => body.subarray(0, 1).toString() === '{'
-const isJpeg = (body: Buffer) => body[0] === 0xff && body[1] === 0xd8
-
 export async function harvest({ cacheDir, fetch, sleep, now, log }: HarvestOptions): Promise<void> {
   const dirs = { ids: path.join(cacheDir, 'ids'), objects: path.join(cacheDir, 'objects'), images: path.join(cacheDir, 'images') }
   for (const dir of Object.values(dirs)) await mkdir(dir, { recursive: true })
 
-  const lastRequestAt = new Map<string, number>()
-
-  // Fetches one URL, waiting out blocks. Returns the body, or 'missing' on a 404.
-  async function get(url: string, accept: (body: Buffer) => boolean, what: string): Promise<Buffer | 'missing'> {
-    const host = new URL(url).host
-    for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
-      const wait = (lastRequestAt.get(host) ?? -Infinity) + PACE_MS - now()
-      if (wait > 0) await sleep(wait)
-      lastRequestAt.set(host, now())
-
-      let problem: string
-      try {
-        const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
-        const body = Buffer.from(await response.arrayBuffer())
-        if (response.status === 404) return 'missing'
-        if (response.status === 200 && accept(body)) return body
-        problem = response.status === 200 ? 'HTTP 200 with an unexpected body' : `HTTP ${response.status}`
-      } catch (error) {
-        problem = error instanceof Error ? error.message : String(error)
-      }
-      log(`${what}: ${problem} (try ${attempt} of ${MAX_TRIES})${attempt < MAX_TRIES ? ', waiting 90 s' : ''}`)
-      if (attempt < MAX_TRIES) await sleep(BLOCKED_WAIT_MS)
-    }
-    throw new Error(`${what}: still failing after ${MAX_TRIES} tries, so stopping. Run catalog:fetch again later to carry on.`)
-  }
-
-  async function save(file: string, body: Buffer | string) {
-    await writeFile(`${file}.part`, body)
-    await rename(`${file}.part`, file)
-  }
+  const get = politeGetter({ fetch, sleep, now, log, command: 'catalog:fetch' })
 
   async function highlightIds(): Promise<number[]> {
     const file = path.join(dirs.ids, 'highlights.json')

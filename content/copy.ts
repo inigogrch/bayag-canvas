@@ -4,6 +4,20 @@ export const copy = {
     label: 'Museum',
     instructions: 'Drag, scroll or use the arrow keys to look around. Press Enter or Space to pick the piece in focus.',
   },
+  wallFilters: {
+    museumGroup: 'Museum',
+    kindGroup: 'Type of art',
+    museums: { all: 'All', met: 'Met', moma: 'MoMA' },
+    kinds: {
+      all: 'All types',
+      painting: 'Paintings',
+      sculpture: 'Sculpture',
+      paper: 'Works on paper',
+      photograph: 'Photographs',
+      object: 'Design & objects',
+      textile: 'Textiles & fashion',
+    },
+  },
   picks: {
     limitReached: 'You can pick up to five pieces. Remove one to choose another.',
   },
