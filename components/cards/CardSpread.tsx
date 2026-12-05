@@ -35,6 +35,8 @@ const MARGIN = 48
 export function CardSpread({ card, readingError, open, onOpen, config: cfg }: CardSpreadProps) {
   const reduced = useReducedMotion() ?? false
   const [phase, setPhase] = useState<Phase>(open ? 'spread' : 'closed')
+  // A sealed envelope arriving on the page fades up into place; an already-open card just appears.
+  const [arrives] = useState(!open)
   const [order, setOrder] = useState<string[]>([])
   const settled = useRef({ phase: 'closed' as Phase, count: 0 })
 
@@ -151,6 +153,11 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
           animate={showSpread ? { scale: env.scale, y: env.y, opacity: env.opacity } : { scale: 1, y: 0, opacity: 1 }}
           transition={reduced ? { duration: 0 } : { duration: cfg.dealDuration * 1.2, ease: EASE }}
         >
+          <motion.div
+            initial={arrives ? { opacity: 0, y: 16, scale: 0.97 } : false}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={reduced ? { duration: 0 } : { duration: 0.4, ease: [0.32, 0.72, 0, 1], delay: 0.06 }}
+          >
           <Envelope
             open={phase !== 'closed'}
             onOpen={onOpen}
@@ -170,6 +177,7 @@ export function CardSpread({ card, readingError, open, onOpen, config: cfg }: Ca
               </div>
             )}
           </Envelope>
+          </motion.div>
         </motion.div>
 
         {(phase === 'dealing' || phase === 'spread' || phase === 'gathering') && (

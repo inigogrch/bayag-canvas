@@ -6,6 +6,7 @@ import { useRef, useState } from 'react'
 import { CardDetails } from '@/components/flow/CardDetails'
 import { DetailsLayout } from '@/components/flow/DetailsLayout'
 import { MakingMoment } from '@/components/flow/MakingMoment'
+import { leaveMs } from '@/components/flow/PicksBoard'
 import { flowConfig } from '@/components/flow/flow.config'
 import flowStyles from '@/components/flow/flow.module.css'
 import { copy } from '@/content/copy'
@@ -40,11 +41,28 @@ export function CreateCard({ picks }: { picks: Artwork[] }) {
   const [message, setMessage] = useState('')
   const [phase, setPhase] = useState<Phase>({ kind: 'details' })
   const run = useRef(0)
+  // Resolves once the front piece has painted itself in, so the card opens only after that.
+  const painted = useRef<{ done: boolean; wake: (() => void) | null }>({ done: false, wake: null })
+  const onPainted = () => {
+    painted.current.done = true
+    painted.current.wake?.()
+  }
+  const paintingFinished = () =>
+    new Promise<void>((resolve) => {
+      if (painted.current.done) return resolve()
+      painted.current.wake = resolve
+      // Never strand anyone on this page if the painting cannot report back.
+      setTimeout(resolve, 9000)
+    })
 
-  const open = (card: TasteCard) => router.push(`/c/${encodeCardPayload(card)}`)
+  const [leaving, setLeaving] = useState(false)
+  const linkFor = (card: TasteCard) => `/c/${encodeCardPayload(card)}`
+  const open = (card: TasteCard) => router.push(linkFor(card))
 
   async function makeCard() {
     const id = ++run.current
+    painted.current = { done: false, wake: null }
+    setLeaving(false)
     setPhase({ kind: 'making', error: null, cardWithoutNote: null })
     const started = Date.now()
     const ids = picks.map((piece) => piece.id)
@@ -64,17 +82,23 @@ export function CreateCard({ picks }: { picks: Artwork[] }) {
       if (run.current === id) setPhase({ kind: 'making', error: (error as Error).message, cardWithoutNote: card })
       return
     }
+    // Load the card's page now, so it is ready the moment the stack has left.
+    router.prefetch(linkFor(card))
     await wait(Math.max(0, flowConfig.minMakingMs - (Date.now() - started)))
+    await paintingFinished()
+    if (run.current !== id) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    setLeaving(true)
+    await wait(reduced ? 0 : leaveMs(picks.length))
     if (run.current === id) open(card)
   }
 
-  function backToDetails() {
-    run.current++
-    setPhase({ kind: 'details' })
-  }
+  // While the card is being made (and nothing has failed), the form steps away and the pieces gather.
+  const gathering = phase.kind === 'making' && !phase.error
+  const status = to.trim() ? `Creating a card for ${to.trim()}` : 'Creating your card'
 
   return (
-    <DetailsLayout picks={picks}>
+    <DetailsLayout picks={picks} mode={gathering ? (leaving ? 'leaving' : 'making') : 'details'} status={status} onPainted={onPainted}>
       {phase.kind === 'details' ? (
         <CardDetails
           picks={[]}
@@ -89,7 +113,7 @@ export function CreateCard({ picks }: { picks: Artwork[] }) {
         />
       ) : (
         <>
-          <MakingMoment picks={[]} from={from} to={to} error={phase.error} onRetry={makeCard} onBack={backToDetails} />
+          <MakingMoment picks={[]} from={from} to={to} error={phase.error} onRetry={makeCard} />
           {phase.cardWithoutNote && (
             <button type="button" className={flowStyles.button} style={{ justifySelf: 'start' }} onClick={() => open(phase.cardWithoutNote!)}>
               Open the card without the note

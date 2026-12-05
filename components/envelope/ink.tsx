@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { ENVELOPE_FONT, inkColor, type EnvelopeConfig } from './envelope.config'
+import { SERIF, inkColor, type EnvelopeConfig } from './envelope.config'
 import { useSvgId } from './paper'
 import { turb } from './random'
 
@@ -58,7 +58,7 @@ function SealArt({ size: S, color, uid, ring }: { size: number; color: string; u
   const fs = S * 0.058
   const R = S / 2
   const rt = R - S * 0.1
-  const text = { fontFamily: ENVELOPE_FONT, fill: color, dominantBaseline: 'central' as const }
+  const text = { fontFamily: SERIF, fill: color, dominantBaseline: 'central' as const }
   return (
     <g>
       <circle r={R - sw} fill="none" stroke={color} strokeWidth={sw * 1.6} />

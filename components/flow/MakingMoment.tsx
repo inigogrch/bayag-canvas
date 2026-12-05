@@ -7,7 +7,8 @@ export interface MakingMomentProps {
   to: string
   error: string | null
   onRetry(): void
-  onBack(): void
+  /** Leave it out and no way back is offered: the details stay filled in, and a retry reuses them. */
+  onBack?(): void
 }
 
 export function MakingMoment({ picks, to, error, onRetry, onBack }: MakingMomentProps) {
@@ -32,11 +33,13 @@ export function MakingMoment({ picks, to, error, onRetry, onBack }: MakingMoment
       ) : (
         <p role="status">{to.trim() ? `Making a card for ${to.trim()}…` : 'Making your card…'}</p>
       )}
-      <div className={styles.actions}>
-        <button type="button" className={styles.button} onClick={onBack}>
-          Back to the details
-        </button>
-      </div>
+      {onBack && (
+        <div className={styles.actions}>
+          <button type="button" className={styles.button} onClick={onBack}>
+            Back to the details
+          </button>
+        </div>
+      )}
     </div>
   )
 }

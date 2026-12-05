@@ -2,8 +2,6 @@ import {
   Atkinson_Hyperlegible,
   Caveat,
   Cormorant_Garamond,
-  Courier_Prime,
-  EB_Garamond,
   Fraunces,
   Geist,
   IBM_Plex_Sans,
@@ -18,6 +16,7 @@ import {
   Source_Sans_3,
   Zen_Old_Mincho,
 } from 'next/font/google'
+import { GeistSerif } from 'geist/font/serif'
 
 // The only file that imports next/font, and only app/layout.tsx imports it. The card reads
 // these variables through the plain map in lib/card/fonts.ts, which must stay free of next/font.
@@ -32,15 +31,13 @@ const sourceSans3 = Source_Sans_3({ subsets: ['latin'], variable: '--font-source
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', preload: false, display: 'swap' })
 const atkinsonHyperlegible = Atkinson_Hyperlegible({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-atkinson-hyperlegible', preload: false, display: 'swap' })
 const instrumentSerif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--font-instrument-serif', preload: false, display: 'swap' })
-const geist = Geist({ subsets: ['latin'], variable: '--font-geist', preload: false, display: 'swap' })
+// Geist and Geist Serif are the app's own typefaces: Geist for text, Geist Serif for headings.
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' })
 const playfairDisplay = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair-display', preload: false, display: 'swap' })
 const cormorantGaramond = Cormorant_Garamond({ subsets: ['latin'], variable: '--font-cormorant-garamond', preload: false, display: 'swap' })
 const karla = Karla({ subsets: ['latin'], variable: '--font-karla', preload: false, display: 'swap' })
 const libreBaskerville = Libre_Baskerville({ subsets: ['latin'], variable: '--font-libre-baskerville', preload: false, display: 'swap' })
-// The envelope's print, not one of the card's pairings.
-const ebGaramond = EB_Garamond({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-eb-garamond', preload: false, display: 'swap' })
-// The cards' typewriter labels and the sender's handwritten lines.
-const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-courier-prime', preload: false, display: 'swap' })
+// The sender's handwritten lines on the cards.
 const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat', preload: false, display: 'swap' })
 const libreFranklin = Libre_Franklin({ subsets: ['latin'], variable: '--font-libre-franklin', preload: false, display: 'swap' })
 
@@ -48,6 +45,6 @@ const libreFranklin = Libre_Franklin({ subsets: ['latin'], variable: '--font-lib
 export const fontVariables = [
   shipporiMincho, ibmPlexSans, zenOldMincho, notoSans, newsreader, sourceSans3, fraunces,
   atkinsonHyperlegible, instrumentSerif, geist, playfairDisplay, cormorantGaramond, karla,
-  libreBaskerville, libreFranklin, ebGaramond, courierPrime, caveat,
+  libreBaskerville, libreFranklin, caveat, GeistSerif,
 ].map((font) => font.variable).join(' ')
 

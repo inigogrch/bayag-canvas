@@ -106,6 +106,8 @@
 }
 
 .cardFooter {
+  /* Arrives just after the envelope. */
+  animation: footer-in 300ms cubic-bezier(0.32, 0.72, 0, 1) 200ms both;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
@@ -134,4 +136,17 @@
   min-height: 1.5em;
   margin: 0;
   color: var(--text-dim);
+}
+
+@keyframes footer-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardFooter {
+    animation: none;
+  }
 }

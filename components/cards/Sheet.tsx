@@ -34,7 +34,7 @@ export function Sheet({
   )
 }
 
-export const MONO = "var(--font-courier-prime), 'Courier New', monospace"
+export { SANS, SERIF } from '@/components/envelope/envelope.config'
 export const HAND = 'var(--font-caveat), cursive'
 export const INK = 'oklch(0.27 0.012 80)'
 export const INK_SOFT = 'oklch(0.42 0.012 80)'

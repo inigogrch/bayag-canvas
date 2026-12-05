@@ -11,6 +11,7 @@
   --danger: #ff8a7a;
 
   --font-ui: var(--font-geist), system-ui, sans-serif;
+  --font-display: var(--font-geist-serif), 'Times New Roman', serif;
 
   --space-1: 4px;
   --space-2: 8px;

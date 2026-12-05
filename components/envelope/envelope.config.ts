@@ -47,4 +47,7 @@ export function paperColor(cfg: EnvelopeConfig, dl = 0, chromaScale = 1) {
 
 export const inkColor = (cfg: EnvelopeConfig) => `oklch(0.52 0.15 ${cfg.inkHue})`
 export const printInk = 'oklch(0.3 0.012 80)'
-export const ENVELOPE_FONT = "var(--font-eb-garamond), 'Iowan Old Style', Georgia, serif"
+/** Headings and names printed on the envelope and cards. */
+export const SERIF = "var(--font-geist-serif), 'Times New Roman', serif"
+/** Everything else printed on them: labels, captions, small print. */
+export const SANS = 'var(--font-geist), system-ui, sans-serif'

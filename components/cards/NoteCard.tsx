@@ -3,7 +3,7 @@
 import type { TasteCard } from '@/lib/contracts/taste-card'
 import { cardCopy } from '@/content/card-copy'
 import { Paperclip } from './Paperclip'
-import { HAND, INK, INK_SOFT, MONO, Sheet } from './Sheet'
+import { HAND, INK, INK_SOFT, SANS, SERIF, Sheet } from './Sheet'
 
 export const NOTE_W = 300
 export const NOTE_H = 400
@@ -44,34 +44,34 @@ export function NoteCard({
       <Sheet w={NOTE_W} h={NOTE_H} seed={seed} salt="note" tone={tone}>
         <div style={{ position: 'absolute', inset: '22px 24px', display: 'flex', flexDirection: 'column', color: INK }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontFamily: MONO, fontSize: 7.5, letterSpacing: '0.18em' }}>{cardCopy.kicker}</span>
+            <span style={{ fontFamily: SANS, fontSize: 7.5, letterSpacing: '0.18em' }}>{cardCopy.kicker}</span>
             <span style={{ display: 'flex', gap: 3 }} aria-hidden="true">
               {swatches.map((c, i) => (
                 <span key={i} style={{ width: 7, height: 7, borderRadius: 99, background: c, boxShadow: 'inset 0 0 0 0.5px rgba(0,0,0,0.3)' }} />
               ))}
             </span>
           </div>
-          <h3 style={{ margin: '14px 0 0', fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: headSize, lineHeight: 1.05, letterSpacing: '-0.01em', textWrap: 'balance' }}>
+          <h3 style={{ margin: '14px 0 0', fontFamily: SERIF, fontWeight: 400, fontSize: headSize, lineHeight: 1.05, letterSpacing: '-0.01em', textWrap: 'balance' }}>
             {name}
           </h3>
           <div style={{ height: 1, background: 'var(--color-primary)', opacity: 0.8, margin: '12px 0 10px', width: 36 }} />
           {reading ? (
-            <p style={{ margin: 0, fontFamily: 'var(--font-body)', fontSize: bodySize, lineHeight: 1.5, flex: '1 1 auto', overflow: 'hidden' }}>{reading.text}</p>
+            <p style={{ margin: 0, fontFamily: SANS, fontSize: bodySize, lineHeight: 1.5, flex: '1 1 auto', overflow: 'hidden' }}>{reading.text}</p>
           ) : (
-            <p style={{ margin: 0, fontFamily: 'var(--font-body)', fontSize: 11, lineHeight: 1.5, fontStyle: 'italic', color: INK_SOFT, flex: '1 1 auto' }}>
+            <p style={{ margin: 0, fontFamily: SANS, fontSize: 11, lineHeight: 1.5, fontStyle: 'italic', color: INK_SOFT, flex: '1 1 auto' }}>
               {readingError}
             </p>
           )}
           {reading && reading.traits.length > 0 && (
-            <div style={{ fontFamily: MONO, fontSize: 7.5, letterSpacing: '0.14em', textTransform: 'uppercase', color: INK_SOFT, margin: '8px 0 10px' }}>
+            <div style={{ fontFamily: SANS, fontSize: 7.5, letterSpacing: '0.14em', textTransform: 'uppercase', color: INK_SOFT, margin: '8px 0 10px' }}>
               {reading.traits.join(' · ')}
             </div>
           )}
           <dl style={{ margin: 0 }}>
             {fields.map(([label, value]) => (
               <div key={label} style={{ display: 'grid', gridTemplateColumns: '64px 1fr', alignItems: 'baseline', borderBottom: `0.5px solid ${INK_SOFT}`, padding: '4px 0 3px' }}>
-                <dt style={{ fontFamily: MONO, fontSize: 7, letterSpacing: '0.14em', color: INK_SOFT }}>{label}</dt>
-                <dd style={{ margin: 0, fontFamily: MONO, fontSize: 9, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</dd>
+                <dt style={{ fontFamily: SANS, fontSize: 7, letterSpacing: '0.14em', color: INK_SOFT }}>{label}</dt>
+                <dd style={{ margin: 0, fontFamily: SANS, fontSize: 9, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</dd>
               </div>
             ))}
           </dl>

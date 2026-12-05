@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
 import type { Artwork } from '@/lib/contracts/artwork'
 import { flowConfig } from './flow.config'
-import styles from './flow.module.css'
+import styles from './details.module.css'
 
 export interface CardDetailsProps {
   picks: Artwork[]
@@ -15,41 +15,34 @@ export interface CardDetailsProps {
   onBack(): void
 }
 
-export function CardDetails({ picks, from, to, message, onFromChange, onToChange, onMessageChange, onSubmit, onBack }: CardDetailsProps) {
+// The picks are shown beside the form (DetailsLayout), so the form itself only asks the questions.
+export function CardDetails({ from, to, message, onFromChange, onToChange, onMessageChange, onSubmit, onBack }: CardDetailsProps) {
   function submit(event: FormEvent) {
     event.preventDefault()
     onSubmit()
   }
 
   return (
-    <form className={styles.panelBody} onSubmit={submit}>
-      <h2>Who is the card from, and who is it for?</h2>
-      <ul className={styles.thumbs} aria-label="Your picks">
-        {picks.map((artwork) => (
-          <li key={artwork.id}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- local thumbnail, already sized */}
-            <img src={artwork.thumb} alt={artwork.title} />
-          </li>
-        ))}
-      </ul>
+    <form className={styles.form} onSubmit={submit}>
+      <h2 className={styles.heading}>Personalize your card</h2>
       <label className={styles.field}>
-        From (optional)
-        <input value={from} maxLength={flowConfig.nameMaxLength} autoComplete="name" onChange={(e) => onFromChange(e.target.value)} />
+        From
+        <input value={from} placeholder="Optional" maxLength={flowConfig.nameMaxLength} autoComplete="name" onChange={(e) => onFromChange(e.target.value)} />
       </label>
       <label className={styles.field}>
-        For (optional)
-        <input value={to} maxLength={flowConfig.nameMaxLength} onChange={(e) => onToChange(e.target.value)} />
+        For
+        <input value={to} placeholder="Optional" maxLength={flowConfig.nameMaxLength} onChange={(e) => onToChange(e.target.value)} />
       </label>
       <label className={styles.field}>
-        A few lines of your own (optional)
-        <textarea value={message} rows={3} maxLength={flowConfig.messageMaxLength} onChange={(e) => onMessageChange(e.target.value)} />
+        Personal message
+        <textarea value={message} rows={2} placeholder="Optional" maxLength={flowConfig.messageMaxLength} onChange={(e) => onMessageChange(e.target.value)} />
       </label>
-      <div className={styles.actions}>
+      <div className={styles.buttons}>
         <button type="submit" className={`${styles.button} ${styles.primary}`}>
-          Make the card
+          Create card
         </button>
         <button type="button" className={styles.button} onClick={onBack}>
-          Back to the museum
+          Back
         </button>
       </div>
     </form>

@@ -3,7 +3,7 @@
 import { motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { envelopeCopy } from '@/content/envelope-copy'
-import { ENVELOPE_FONT, envelopeConfig, LAB_CARD_WIDTH, lightVec, printInk, type EnvelopeConfig } from './envelope.config'
+import { SANS, SERIF, envelopeConfig, LAB_CARD_WIDTH, lightVec, printInk, type EnvelopeConfig } from './envelope.config'
 import { flipX, flipY, toD, wobblePoints, type Pt } from './geometry'
 import { InkFilter, Inked, SealMarks } from './ink'
 import { Crease, Paper, useSvgId } from './paper'
@@ -171,21 +171,21 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
   const inside: Record<Key, ReactNode> = {
     top: (
       <>
-        <text x={BW / 2} y={FT * 0.46} textAnchor="middle" fontFamily={ENVELOPE_FONT} fontStyle="italic" fontSize={fit(forLine, t(17), BW * 0.62)} fill={printInk}>
+        <text x={BW / 2} y={FT * 0.46} textAnchor="middle" fontFamily={SERIF} fontSize={fit(forLine, t(18), BW * 0.62)} fill={printInk}>
           {forLine}
         </text>
-        <text x={BW / 2} y={FT * 0.62} textAnchor="middle" fontFamily={ENVELOPE_FONT} fontSize={t(8)} letterSpacing={t(1.6)} fill={printInk}>
+        <text x={BW / 2} y={FT * 0.62} textAnchor="middle" fontFamily={SANS} fontSize={t(7)} letterSpacing={t(1.4)} fill={printInk}>
           {envelopeCopy.kicker}
         </text>
       </>
     ),
     bottom: fromLine ? (
-      <text x={BW / 2} y={FT * 0.5} textAnchor="middle" fontFamily={ENVELOPE_FONT} fontStyle="italic" fontSize={fit(fromLine, t(15), BW * 0.6)} fill={printInk}>
+      <text x={BW / 2} y={FT * 0.5} textAnchor="middle" fontFamily={SERIF} fontSize={fit(fromLine, t(16), BW * 0.6)} fill={printInk}>
         {fromLine}
       </text>
     ) : null,
     left: (
-      <text fontFamily={ENVELOPE_FONT} fontSize={t(9)} fill={printInk}>
+      <text fontFamily={SANS} fontSize={t(8.5)} fill={printInk}>
         {aboutLines.map((l, i) => (
           <tspan key={i} x={FS * 0.22} y={BH / 2 - t(6.25) * aboutLines.length + i * t(12.5)}>
             {l}
@@ -194,7 +194,7 @@ export function Envelope({ open, onOpen, to, from, titles, children, onOpened, l
       </text>
     ),
     right: (
-      <text fontFamily={ENVELOPE_FONT} fontSize={t(9)} fill={printInk}>
+      <text fontFamily={SANS} fontSize={t(8.5)} fill={printInk}>
         <tspan x={t(22)} y={BH / 2 - t(40)} fontSize={t(7.5)} letterSpacing={t(1.4)}>
           {envelopeCopy.worksHeading}
         </tspan>
