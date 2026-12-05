@@ -119,6 +119,8 @@ For Prayag:
 - The envelope's seal still reads "The Museum Card" (`content/envelope-copy.ts`, `sealRing`), with an M at its centre. The app is now called Bayag Canvas; the lettering is part of the artwork, so it was left alone.
 - The share controls and the footer of the card step are plain. Restyle them.
 - The museum switch and the type-of-art filter over the wall (`components/museum/WallFilters.tsx`) are a plain working default. Restyle them.
+- The envelope's words now follow where the card's pieces came from: the sentence inside the left flap and the words around the seal have one wording for the Met alone (as before), one for MoMA alone and one for both. All three are in `content/envelope-copy.ts`; rewrite them freely.
+- The seal still prints "1870", the Met's founding year, on every envelope, including cards of MoMA pieces (`components/envelope/ink.tsx`).
 - Stand-ins left from the first one-page flow that no page uses: `FlowStage`'s museum, details and making branches, `ArtTile`, `TilePlaceholder`, `PieceLabel`, `PickTray`, and the folding card in `components/card/`. Only the bench renders them.
 
 For Benjamin:

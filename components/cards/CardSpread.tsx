@@ -200,6 +200,7 @@ export function CardSpread({ card, readingError, open, onOpen, onClose, config: 
             to={card.to}
             from={card.from}
             titles={card.pieces.map((p) => p.title)}
+            sources={card.pieces.map((p) => p.source)}
           >
             {(phase === 'closed' || phase === 'opening') && (
               <div className={styles.slot} aria-hidden="true">

@@ -7,7 +7,7 @@ afterEach(cleanup)
 
 const sealed = () =>
   render(
-    <Envelope open={false} onOpen={() => {}} to="Ada" from="Sam" titles={['Harbour at first light']}>
+    <Envelope open={false} onOpen={() => {}} to="Ada" from="Sam" titles={['Harbour at first light']} sources={['met']}>
       <div />
     </Envelope>,
   ).container
