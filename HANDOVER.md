@@ -4,24 +4,28 @@ For Prayag, and for any agent working with him. Benjamin's side keeps this file 
 
 ## What we are building
 
-People move through an endless grid of public-domain artworks from the Met (the museum), pick up to five pieces that resonate with them, and get a personal card made from those pieces. The card is a greeting-card-like object that opens, folds and flips. It carries their pieces, a palette taken from the pieces' pixels, and a name and short written reading produced by a vision model that looks at the chosen works. It can be addressed from one person to another.
+People move through an endless grid of public-domain artworks from the Met (the museum) and pick up to five pieces for someone: whatever resonates with them as the sender. They get a card made from those pieces. The card is a greeting-card-like object that opens, folds and flips. It carries the pieces, a palette taken from the pieces' pixels, and a name and short note written by a vision model that looks at the chosen works. The note is mostly a narration of the taste and art style of the selection. The sender can add who it is from, who it is for, and a few lines of their own, and gets a link to send. The tone is fun.
+
+Our side ships the structure and the logic. Every visible component arrives as a plain working stand-in. Your designs replace their insides.
 
 ## The flow
 
-Everything happens on one page, in four steps. Staying on one page is deliberate: nothing unmounts between steps, so a picked piece can travel from the grid to the card in one continuous animation.
+Everything happens on one page, in four steps. Staying on one page is deliberate: nothing unmounts between steps, so you can animate from one step into the next.
 
-1. **Museum.** An endless grid in every direction. Tap a piece to pick it, up to five.
-2. **Details.** After "Make my card": who the card is from and who it is for.
+1. **Museum.** An endless grid in every direction, on black. Tap a piece to pick it, up to five.
+2. **Details.** After "Make my card": who the card is from, who it is for, and the sender's own lines. All optional.
 3. **Making.** A designed wait while the engine builds the palette and the model looks at the picks.
-4. **Card.** Closed cover, then open, then the back.
+4. **Card.** Closed cover, then open, then the back, with a link to send.
+
+A sent link opens the card on its own page (`/c/...`) with a way to make your own.
 
 ## Who owns what
 
 | Area | Benjamin + agent: engine | Prayag + agent: experience |
 |---|---|---|
 | Museum grid | Which pieces exist, loading, where each tile sits, scroll, drag, keyboard, picking up to five | How a tile looks at rest, on hover, in focus, when picked; how tiles arrive; the feel of the drag |
-| Selection to card | The step logic and the data behind each step | Everything a person sees from "Make my card" to the finished card: the names step, the making moment, every transition |
-| Card | The card's data: palette, facts, the vision call that writes the reading; the fold states | The faces, the open, fold and flip choreography, how pieces, palette, name and reading are set; the voice of the written note |
+| Selection to card | The step logic and the data behind each step | Everything a person sees from "Make my card" to the finished card: the details step, the making moment, every transition |
+| Card | The card's data: palette, facts, the vision call that writes the note, the link; the fold states and a working fold mechanism | The faces, the open, fold and flip choreography, how pieces, palette, name, note and the sender's lines are set; the voice of the note |
 | Look | None | Colour, type, spacing and motion tokens; all copy; loading, empty and error visuals |
 | Plumbing | Repo, data shapes, API routes, catalog, deploy | None |
 
@@ -33,26 +37,42 @@ components/      yours    Markup, CSS and motion. One folder per area.
   flow/                   FlowStage (the root of everything on screen), CardDetails, MakingMoment, flow.config.ts
   card/                   CardScene, CardCover, CardInside, CardBack, card.motion.ts
 styles/          yours    tokens.css, fonts.ts, motion.ts
-content/         yours    reading-voice.ts: how the written note should sound; copy.ts: the engine's messages
+content/         yours    reading-voice.ts (how the note should sound), copy.ts (lines the engine shows)
 app/dev/         yours    The bench: every component in every state, with sample data
 
 containers/      engine   Stateful wiring: the grid mechanics, the flow
 lib/             engine   Data shapes, catalog, grid maths, flow logic, card builder
-app/api/         engine   Routes
-scripts/ data/ public/art/   engine   The generated catalog and its thumbnails
+app/api/  app/c/ engine   Routes, and the page a sent link opens
+scripts/ data/ public/art/   engine   The generated catalog and its images
+tests/fixtures/  engine   Sample data for tests and the bench: use it, do not edit it
 ```
 
 `app/page.tsx` and `app/layout.tsx` are thin and shared: ask before changing them.
 
 ## How the two sides connect
 
-1. **One object in.** `components/flow/FlowStage.tsx` is the root of everything visible. It receives `view` (the current step, the picks, the names, the card, the reading status, the fold state, and the actions a person can take) and `museum` (the live grid, as a ready-made element for you to place). You decide what shows at each step and how one step becomes the next. The shape of `view` is `FlowView` in `lib/contracts/flow.ts`.
-2. **Props are the contract.** Every component is presentational: props in, markup, CSS and motion out. No fetching, no stores, no routing. Change anything inside a component. Ask Benjamin before changing a component's prop names or types, or a file under `lib/contracts/`.
-3. **Behaviour arrives as `controls`.** Where a component must respond to clicks, keys and focus (a tile, for example), it receives a `controls` object. Spread it on the component's root element and leave it intact; everything around it is yours.
-4. **The grid places tiles for you.** Each tile is rendered into a box the engine has already sized and positioned. A tile fills its box. Tile size and gap are numbers in `components/museum/museum.config.ts`.
-5. **The card's colours and fonts arrive as CSS variables** on the card's root: `--color-ground`, `--color-ink`, `--color-primary`, `--color-accent`, `--color-support-1` to `--color-support-3`, `--font-heading`, `--font-body`. Bake no colour or typeface into the card.
-6. **Feel is yours to tune.** Drag friction, wheel speed and how long the making moment lasts at minimum are in `museum.config.ts` and `flow.config.ts`. Card timings and easings are in `card.motion.ts`.
-7. **The note's voice is yours.** The string exported by `content/reading-voice.ts` is read into the model's instructions: tone, length, what to talk about. The engine adds the rules that keep it honest (describe what is visible, take facts only from the museum record) and checks the result.
+1. **One object in.** `components/flow/FlowStage.tsx` is the root of everything visible. It receives `view` (the current step, the picks, the names, the sender's lines, the card, the reading status, the fold state, the link, and the actions a person can take) and `museum` (the live grid, as a ready-made element for you to place). You decide what shows at each step and how one step becomes the next. The shape of `view` is `FlowView` in `lib/contracts/flow.ts`.
+2. **Place the museum once.** Render the `museum` element at one stable spot and keep it mounted on every step. Cover it, dim it or move it; do not remove it, or the grid reloads and loses its place.
+3. **Props are the contract.** Every component is presentational: props in, markup, CSS and motion out. No fetching, no stores, no routing. Change anything inside a component. Ask Benjamin before changing a component's prop names or types, a file under `lib/contracts/`, or the exported names in `content/copy.ts`, `content/reading-voice.ts`, `museum.config.ts` and `flow.config.ts` (the engine imports them; their values are yours).
+4. **Behaviour arrives as `controls`.** A tile receives a `controls` object carrying its click, keyboard and focus handling. Spread it on the tile's root `<button>` and leave it intact; everything around it is yours.
+5. **The grid places tiles for you.** Each tile is rendered into a box the engine has already sized and positioned. A tile fills its box. Tile size and gap are numbers in `components/museum/museum.config.ts`.
+6. **The card's colours and fonts arrive as CSS variables.** `CardScene` keeps `style={cardVars(card)}` on its root. That sets `--color-ground`, `--color-ink`, `--color-primary`, `--color-accent`, `--color-support-1` to `--color-support-3` (always defined), `--font-heading` and `--font-body`. Bake no colour or typeface into the card. The card is dark by default whatever the pieces; `flowConfig.cardGround` switches it to light.
+7. **Feel is yours to tune.** Drag friction, wheel speed, the minimum length of the making moment and the length limits for names and the sender's lines are in `museum.config.ts` and `flow.config.ts`. Card timings and easings are in `card.motion.ts`.
+8. **The note's voice is yours.** `content/reading-voice.ts` exports a text that is read into the model's instructions: tone, length, what to talk about. The engine adds the rules that keep it honest (describe what is visible, take facts only from the museum record) and checks the result loosely (a name of one to six words, a note of 15 to 150 words, three to five traits). Names typed by the sender are never sent to the model.
+
+Which action each callback is wired to:
+
+| Component | Callback | Action |
+|---|---|---|
+| `PickTray` | `onMakeCard` | `startCard`: opens the details step |
+| `PickTray` | `onRemove`, `onClear` | `removePick`, `clearPicks` |
+| `CardDetails` | `onSubmit` | `makeCard`: starts the making step |
+| `CardDetails` | `onBack` | `backToPicking`: back to the museum, picks kept |
+| `MakingMoment` | `onRetry` | `makeCard`: tries again after a failure |
+| `MakingMoment` | `onBack` | `backToDetails`: back to the details step |
+| `CardScene` | `onOpen`, `onClose`, `onFlip`, `onRetryReading` | `openCard`, `closeCard`, `flipCard`, `retryReading` |
+
+Also on `view.actions`: `setFrom`, `setTo`, `setMessage`, `backToMuseum` (from the card, picks kept) and `startOver` (clears everything).
 
 ## The data you will render
 
@@ -60,11 +80,9 @@ scripts/ data/ public/art/   engine   The generated catalog and its thumbnails
 
 - `id`, `title`, `artist`, `artistDisplayBio`, `dateText`, `dateStart`, `dateEnd`
 - `culture`, `medium`, `classification`, `department`, `tags`
-- `thumb`: the local image (480 px wide) used by the grid and the card; the only image to put in an `<img>`
-- `imageSmall` (about 600 px) and `imageLarge` (the original) are museum URLs: links to larger views, never an image source
-- `width`, `height`: the piece's pixel size
+- `thumb`: the piece's image, a local file 480 px wide. Use it everywhere, in the grid and on the card. `width` and `height` give its proportions.
+- `imageSmall`, `imageLarge`, `museumUrl`: addresses at the museum. Use them as links ("see it larger", "view at the Met"), never as an image source: the museum's servers block busy visitors, and the app must not depend on them during a demo.
 - `colors`: its dominant colours, taken from its pixels, most prominent first. Useful as a placeholder while the image loads.
-- `museumUrl`: the piece's page at the museum
 
 Any text field can be `null`. Many works have no named artist.
 
@@ -72,20 +90,19 @@ Any text field can be `null`. Many works have no named artist.
 
 - `pieces`: the one to five chosen artworks, in the order they were picked
 - `palette`: `ground`, `ink`, `primary`, `accent` and up to three `support` colours, each with the piece it came from. Ink on ground always meets reading contrast.
-- `facts`: plain facts computed from the museum records: earliest and latest year, cultures, mediums, departments, artists
-- `reading`: `name` (a short name for this taste), `text` (the written note), `traits` (three to five words for the visual style). `null` if the model call failed; `view.reading` then carries the real error message and a retry action.
+- `facts`: plain facts computed from the museum records: earliest and latest year, artists, cultures, mediums, departments
+- `reading`: `name` (a short name for this selection), `text` (the note), `traits` (three to five words for the visual style). `null` if the model call failed; `view.reading` then carries the real error message, and `retryReading` tries again.
 - `fonts`: a heading and body pairing from the curated list of eight
-- `from`, `to`: the names entered in the details step, or `null`
-- `message`: the sender's own lines from the details step, or `null`
+- `from`, `to`, `message`: the names and the sender's own lines from the details step, or `null`
 
 ## What the engine guarantees at each step
 
 - **Museum.** `view.picks` holds zero to five artworks. A sixth pick is refused and `view.pickNotice` carries a short message to show. Each tile knows whether it is picked, its pick number, and whether it can still be picked.
-- **Details.** Both names are optional as far as the engine is concerned. Require them in the design if you want them required.
-- **Making.** Lasts at least `flowConfig.minMakingMs`, and until the reading has arrived or failed. `view.reading.status` is `pending`, `ready` or `failed`.
-- **Card.** `view.fold` is `closed`, `open` or `back`. `view.actions` has `openCard`, `closeCard`, `flipCard`, `backToMuseum` (keeps the picks) and `startOver` (clears everything).
+- **Details.** Names and the sender's lines are optional. Require them in the design if you want them required.
+- **Making.** Lasts at least `flowConfig.minMakingMs`, and until the note has arrived or failed. If building the card fails, `view.cardError` carries the real message; offer the retry and the way back.
+- **Card.** `view.card` is never null here. `view.fold` is `closed`, `open` or `back`. `view.reading.status` is `ready` or `failed`. `view.shareUrl` is the link to send.
 
-Picks, names and the finished card survive a page refresh.
+Picks, names, the sender's lines and the finished card survive a page refresh.
 
 ## Run it
 
@@ -97,28 +114,32 @@ pnpm test
 pnpm lint && pnpm typecheck
 ```
 
-The written reading needs `ANTHROPIC_API_KEY` in `.env.local` (copy `.env.example`). Without it the card still appears, with no reading and a message saying why.
+The note needs Anthropic credentials on the machine running the app: either put `ANTHROPIC_API_KEY=...` in `.env.local` (copy `.env.example`), or sign in with `ant auth login`. Without them the card still appears, with no note and a message saying why. You do not need them to design: the bench shows a card with a sample note.
 
 ## If you are an agent working with Prayag
 
 - Work only in `components/`, `styles/`, `content/` and `app/dev/`. Everything else belongs to the engine side; propose a change to it rather than making it.
-- Do not rename or retype component props, and do not edit `lib/contracts/`. If the design needs data or an action that `FlowView` lacks, say exactly what is missing so it can be added on the engine side.
+- Do not rename or retype component props, and do not edit `lib/contracts/` or `tests/fixtures/`. If the design needs data or an action that `FlowView` lacks, say exactly what is missing so it can be added on the engine side.
 - Keep components presentational. Do not fetch, read stores or navigate inside them. Call the actions you are given.
-- Always spread `controls` on the root element it was meant for, unchanged.
+- Always spread `controls` on the tile's root button, unchanged, and keep `style={cardVars(card)}` on the card's root.
+- Use each piece's `thumb` for every image.
 - Animate with `motion` (`motion/react`), which is installed. Shared timings live in `styles/motion.ts` and `card.motion.ts`. Honour reduced motion: give each animation a calm static alternative.
 - Never show an internal id or a raw status word to a person. Show titles, names and the real message.
-- Use the bench at `/dev` to see a component in every state without walking the whole flow.
+- This project runs a recent Next.js that differs from older versions. Read the guide under `node_modules/next/dist/docs/` before writing page or config code (`AGENTS.md` says the same).
+- Use the bench at `/dev` to see a component in every state without walking the whole flow. The bench is yours to extend.
 - Run `pnpm lint && pnpm typecheck && pnpm test` before handing work back.
 
-## Open questions for Prayag
+## Decided with Benjamin
 
-1. How does the card reach the other person: a link, a saved image, an email? This decides whether cards need to be stored.
-2. Is the card about the sender's own taste, or pieces chosen for the recipient?
-3. Is the note fully written by the model, or does the sender add a line of their own?
-4. Should the names be required?
+1. The card reaches the other person as a link. Nothing is stored: the link itself carries the card.
+2. The sender picks whatever resonates with them, for someone.
+3. The note is written by the model and narrates the taste and art style of the selection. The sender can add lines of their own beside it.
+4. Names are optional.
+
+Still open: sending the link by email needs an email-sending service and is not built yet. Copying the link and the phone's share sheet work without one.
 
 ## State of the build
 
-- Landed: this document.
-- Next, in order: the app scaffold with every file named above in place as a plain working version; then, in parallel, the catalog of Met pieces, the grid and flow logic, the card data and reading, and the card's fold mechanism.
-- `components/card/` receives the fold mechanism from the engine side in one drop. Until this section says it has landed, leave that folder alone; everything else under `components/` is yours as soon as the scaffold lands.
+- Landed: this document and the scaffold. Every file named above exists as a plain working stand-in, the bench is at `/dev`, and the shared data shapes are in place. The museum has no pieces yet, so `/` shows only a placeholder until the catalog and the grid land.
+- Being built now on the engine side, in parallel: the catalog of Met pieces; the grid and the flow logic; the card data, the written note and the page a link opens; the card's fold mechanism.
+- `components/card/` receives the fold mechanism from the engine side in one drop. Leave that folder alone until this section says it has landed. Everything else under `components/`, `styles/`, `content/` and `app/dev/` is yours now.
