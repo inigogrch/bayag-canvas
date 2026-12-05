@@ -26,19 +26,36 @@ export function clampScale(scale: number, min: number = museumConfig.zoom.min): 
   return Math.min(museumConfig.zoom.max, Math.max(min, scale))
 }
 
+// Zoomed out past this, the wall is drawn at half size and scaled up by less. The pieces are small
+// on screen by then, so nothing is lost to the eye, and the browser holds a quarter of the pixels.
+export const HALF_DETAIL_BELOW = 0.5
+
+// The size the wall is drawn at for a zoom: 1 is full size, 0.5 is half. `current` is what it is drawn
+// at now; there is a little slack either side of the line so a pinch resting on it does not flip back
+// and forth.
+export function detailFor(scale: number, current = 1): number {
+  if (current === 1) return scale < HALF_DETAIL_BELOW - 0.02 ? 0.5 : 1
+  return scale > HALF_DETAIL_BELOW + 0.02 ? 1 : 0.5
+}
+
+/** Roughly what one decoded piece costs the browser: a 480 px wide picture at four bytes a pixel. */
+export const PIECE_BYTES = 1_200_000
+
 // The furthest a touch screen may zoom out. A phone's browser draws the whole wall layer at the
 // screen's full pixel density however small the zoom makes it, and keeps every piece on it decoded,
-// so far out it holds over a gigabyte and the browser reloads the page. This is the smallest scale
-// at which the drawn wall stays within `budget` device pixels: never further out than the wall's own
-// limit, never closer than where the wall opens.
-export function touchMinScale(viewWidth: number, viewHeight: number, pixelRatio: number, budget: number = museumConfig.zoom.touchPixelBudget): number {
+// so fully zoomed out at full size it held over a gigabyte and the browser reloaded the page. This is
+// the smallest scale at which the drawn wall and its pieces stay within `budget` bytes: never further
+// out than the wall's own limit, never closer than where the wall opens.
+export function touchMinScale(viewWidth: number, viewHeight: number, pixelRatio: number, budget: number = museumConfig.zoom.touchMemoryBudget): number {
   const { min, initial } = museumConfig.zoom
   for (let step = Math.round(min * 100); step < Math.round(initial * 100); step++) {
     const scale = step / 100
     // The most cells visibleCells can ask for at this scale, spare ones included.
     const cols = Math.ceil(viewWidth / (scale * cell.width)) + 4
     const rows = Math.ceil(viewHeight / (scale * cell.height)) + 4
-    if (cols * cell.width * rows * cell.height * pixelRatio * pixelRatio <= budget) return scale
+    const detail = detailFor(scale)
+    const layerBytes = cell.width * cell.height * pixelRatio * pixelRatio * detail * detail * 4
+    if (cols * rows * (layerBytes + PIECE_BYTES) <= budget) return scale
   }
   return initial
 }

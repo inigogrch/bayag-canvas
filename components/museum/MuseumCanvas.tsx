@@ -2,7 +2,7 @@
 
 import { memo, useCallback, type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { cell, clampScale, fitInTile, sameRange, touchMinScale, visibleCells, wallLayout, zoomAt, type Camera, type CanvasPiece, type CellRange } from './canvas'
+import { cell, clampScale, detailFor, fitInTile, sameRange, touchMinScale, visibleCells, wallLayout, zoomAt, type Camera, type CanvasPiece, type CellRange } from './canvas'
 import { museumConfig, type Vignette } from './museum.config'
 import styles from './canvas.module.css'
 
@@ -39,6 +39,11 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
   const camera = useRef<Camera>(initialCamera ?? { x: 0, y: 0, scale: museumConfig.zoom.initial })
   // How far out this screen may zoom. A touch screen stops sooner than the wall's own limit (see touchMinScale).
   const minScale = useRef(museumConfig.zoom.min)
+  // The size the pieces are drawn at: full, or half once the wall is zoomed well out (see detailFor).
+  // The state resizes the tiles; the ref is what the tiles on screen were last drawn at, so the layer's
+  // scale and the tiles' size always change in the same frame.
+  const [detail, setDetail] = useState(() => detailFor(initialCamera?.scale ?? museumConfig.zoom.initial))
+  const drawnDetail = useRef(detail)
   const [range, setRange] = useState<CellRange | null>(null)
   const [zoomLabel, setZoomLabel] = useState(() => Math.round((initialCamera?.scale ?? museumConfig.zoom.initial) * 100))
   const [hovered, setHovered] = useState<CanvasPiece | null>(null)
@@ -60,8 +65,11 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
     const layer = layerRef.current
     if (!view || !layer) return
     const { x, y, scale } = camera.current
-    layer.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`
-    layer.style.setProperty('--zoom', String(scale))
+    // The tiles are drawn at `drawn` of their full size, so the layer is scaled by the rest.
+    const drawn = drawnDetail.current
+    layer.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale / drawn})`
+    layer.style.setProperty('--zoom', String(scale / drawn))
+    setDetail(detailFor(scale, drawn))
     const next = visibleCells(camera.current, view.clientWidth, view.clientHeight)
     setRange((current) => (current && sameRange(current, next) ? current : next))
     setZoomLabel(Math.round(scale * 100))
@@ -116,11 +124,22 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
     const view = viewportRef.current
     if (!view) return
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false
-    minScale.current = touch ? touchMinScale(view.clientWidth, view.clientHeight, window.devicePixelRatio || 1) : museumConfig.zoom.min
+    // Some browsers say how much memory the device has (in GB, capped at 8): a small phone gets a
+    // smaller budget and a large one a bigger one. Where the browser will not say, the budget stands.
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+    const budget = museumConfig.zoom.touchMemoryBudget * (memory ? Math.min(1.5, Math.max(0.5, memory / 4)) : 1)
+    minScale.current = touch ? touchMinScale(view.clientWidth, view.clientHeight, window.devicePixelRatio || 1, budget) : museumConfig.zoom.min
     if (camera.current.scale < minScale.current) {
       camera.current = zoomAt(camera.current, minScale.current, view.clientWidth / 2, view.clientHeight / 2, minScale.current)
     }
   }, [])
+
+  // The tiles have just been redrawn at a new size: rescale the layer to match before the browser paints.
+  useLayoutEffect(() => {
+    if (drawnDetail.current === detail) return
+    drawnDetail.current = detail
+    apply()
+  }, [detail, apply])
 
   // First placement: centre the world origin unless a saved camera came in.
   useLayoutEffect(() => {
@@ -366,6 +385,7 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
                 col={col}
                 row={row}
                 piece={piece}
+                detail={detail}
                 pickNumber={number}
                 canPick={number !== null || !full}
                 onToggle={onToggle}
@@ -411,6 +431,8 @@ interface TileProps {
   col: number
   row: number
   piece: CanvasPiece
+  /** The size the tile is drawn at: 1 is full size, 0.5 is half (the layer is scaled up to make up for it). */
+  detail: number
   pickNumber: number | null
   canPick: boolean
   onToggle(id: string): void
@@ -418,14 +440,18 @@ interface TileProps {
   onFocusTile(target: HTMLElement): void
 }
 
-const Tile = memo(function Tile({ col, row, piece, pickNumber, canPick, onToggle, onHover, onFocusTile }: TileProps) {
+const Tile = memo(function Tile({ col, row, piece, detail, pickNumber, canPick, onToggle, onHover, onFocusTile }: TileProps) {
   const [loaded, setLoaded] = useState(false)
-  const box = fitInTile(piece.width, piece.height)
+  const fit = fitInTile(piece.width, piece.height)
+  const box = { width: fit.width * detail, height: fit.height * detail }
   const picked = pickNumber !== null
   const label = [piece.title, piece.artist, piece.dateText].filter(Boolean).join(', ')
 
   return (
-    <div className={styles.cell} style={{ width: cell.width, height: cell.height, transform: `translate(${col * cell.width}px, ${row * cell.height}px)` }}>
+    <div
+      className={styles.cell}
+      style={{ width: cell.width * detail, height: cell.height * detail, transform: `translate(${col * cell.width * detail}px, ${row * cell.height * detail}px)` }}
+    >
       <button
         type="button"
         className={styles.tile}
