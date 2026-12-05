@@ -5,6 +5,34 @@
   background: var(--ground);
 }
 
+/* Soft falls to black at the top and bottom, so the words and the bar stay readable over bright pieces. */
+.root::before,
+.root::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 120px;
+  pointer-events: none;
+}
+
+.root::before {
+  top: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+}
+
+.root::after {
+  bottom: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+}
+
+.masthead,
+.zoom,
+.caption {
+  z-index: 2;
+}
+
 .viewport {
   position: absolute;
   inset: 0;
@@ -82,7 +110,7 @@
 /* A picked piece wears a paper-white mat. Its width holds steady on screen whatever the zoom. */
 .tile[data-picked='true'] {
   outline: calc(3px / var(--zoom, 1)) solid var(--text);
-  outline-offset: calc(6px / var(--zoom, 1));
+  outline-offset: calc(4px / var(--zoom, 1));
 }
 
 .tile[data-can-pick='false'] {

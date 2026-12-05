@@ -53,6 +53,17 @@
   color: var(--text);
 }
 
+.caption > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.caption > .title {
+  -webkit-line-clamp: 3;
+}
+
 @keyframes hang {
   from {
     opacity: 0;

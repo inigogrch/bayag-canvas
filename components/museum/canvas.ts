@@ -26,15 +26,53 @@ export function clampScale(scale: number): number {
   return Math.min(museumConfig.zoom.max, Math.max(museumConfig.zoom.min, scale))
 }
 
-// Which piece hangs in a cell. A hash, so the wall never visibly repeats in a pattern and the same
-// cell always shows the same piece, however far you wander.
-export function pieceIndexAt(col: number, row: number, count: number): number {
-  let h = Math.imul(col | 0, 0x27d4eb2d) ^ Math.imul(row | 0, 0x165667b1)
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
-  h ^= h >>> 13
-  h = Math.imul(h, 0xc2b2ae35)
-  h ^= h >>> 16
-  return (h >>> 0) % count
+const mod = (n: number, m: number) => ((n % m) + m) % m
+
+// A fixed shuffle of 0..count-1, so neighbours on the wall are unrelated pieces.
+function shuffled(count: number, seed: number): number[] {
+  const order = Array.from({ length: count }, (_, i) => i)
+  let s = seed >>> 0
+  for (let i = count - 1; i > 0; i--) {
+    s = (s + 0x6d2b79f5) >>> 0
+    let t = s
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    const r = ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    const j = Math.floor(r * (i + 1))
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+  return order
+}
+
+// Each row is the shuffled catalog shifted by `stride`. The stride is chosen so that the nearest
+// repeat of any piece is as far away as it can be.
+function bestStride(count: number): number {
+  let best = 1
+  let bestDistance = -1
+  for (let q = 1; q < count; q++) {
+    let nearest = Infinity
+    for (let dr = 1; dr <= 64 && nearest > bestDistance; dr++) {
+      let dc = mod(-q * dr, count)
+      if (dc > count / 2) dc -= count
+      nearest = Math.min(nearest, Math.hypot(dc * cell.width, dr * cell.height))
+    }
+    if (nearest > bestDistance) {
+      bestDistance = nearest
+      best = q
+    }
+  }
+  return best
+}
+
+export type WallLayout = (col: number, row: number) => number
+
+// Which piece hangs in each cell. The same cell always shows the same piece, however far you
+// wander, and no piece appears twice on one screen.
+export function wallLayout(count: number, seed = 0x5eed): WallLayout {
+  if (count <= 0) return () => 0
+  const order = shuffled(count, seed)
+  const stride = bestStride(count)
+  return (col, row) => order[mod(col + row * stride, count)]
 }
 
 // The cells that cover the viewport, with one cell to spare on every side.

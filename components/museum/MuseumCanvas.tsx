@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { cell, clampScale, fitInTile, pieceIndexAt, sameRange, visibleCells, zoomAt, type Camera, type CanvasPiece, type CellRange } from './canvas'
+import { cell, clampScale, fitInTile, sameRange, visibleCells, wallLayout, zoomAt, type Camera, type CanvasPiece, type CellRange } from './canvas'
 import { museumConfig } from './museum.config'
 import styles from './canvas.module.css'
 
@@ -77,7 +77,8 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
       const start = performance.now()
       const duration = 260
       const step = (now: number) => {
-        const t = Math.min(1, (now - start) / duration)
+        // A frame's timestamp can fall just before `start`; never run the ease backwards.
+        const t = Math.min(1, Math.max(0, (now - start) / duration))
         const e = 1 - Math.pow(1 - t, 3)
         // Interpolate scale geometrically so the zoom feels even.
         const scale = from.scale * Math.pow(target.scale / from.scale, e)
@@ -297,16 +298,17 @@ export function MuseumCanvas({ pieces, pickedIds, maxPicks, initialCamera, onTog
     [animateTo],
   )
 
+  const layout = useMemo(() => wallLayout(pieces.length), [pieces.length])
   const cells = useMemo(() => {
     if (!range || pieces.length === 0) return []
     const out: { key: string; col: number; row: number; piece: CanvasPiece }[] = []
     for (let row = range.row0; row <= range.row1; row++) {
       for (let col = range.col0; col <= range.col1; col++) {
-        out.push({ key: `${col}:${row}`, col, row, piece: pieces[pieceIndexAt(col, row, pieces.length)] })
+        out.push({ key: `${col}:${row}`, col, row, piece: pieces[layout(col, row)] })
       }
     }
     return out
-  }, [range, pieces])
+  }, [range, pieces, layout])
 
   return (
     <div className={styles.root}>

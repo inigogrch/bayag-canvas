@@ -91,7 +91,7 @@ export function CreateCard({ picks }: { picks: Artwork[] }) {
         <>
           <MakingMoment picks={[]} from={from} to={to} error={phase.error} onRetry={makeCard} onBack={backToDetails} />
           {phase.cardWithoutNote && (
-            <button type="button" className={flowStyles.button} onClick={() => open(phase.cardWithoutNote!)}>
+            <button type="button" className={flowStyles.button} style={{ justifySelf: 'start' }} onClick={() => open(phase.cardWithoutNote!)}>
               Open the card without the note
             </button>
           )}
