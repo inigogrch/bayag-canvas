@@ -45,7 +45,12 @@ function fromBase64Url(payload: string): string {
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)))
 }
 
-// Packs what a link must carry into one URL-safe string.
+// Apple's link detection (Messages, Mail, Notes) keeps a link only up to the first path piece longer
+// than 301 characters, so a card link sent as one long piece arrived cut off after "/c" and opened a
+// "not found" page. The packed card is therefore cut into pieces of this length, joined by slashes.
+export const LINK_PIECE_LENGTH = 200
+
+// Packs what a link must carry into URL-safe pieces joined by slashes: the end of the card's address.
 export function encodeCardPayload(card: TasteCard): string {
   const wire: z.infer<typeof wireSchema> = {
     v: PAYLOAD_VERSION,
@@ -56,15 +61,20 @@ export function encodeCardPayload(card: TasteCard): string {
     r: card.reading,
     fp: card.fonts.id,
   }
-  return toBase64Url(JSON.stringify(wire))
+  const packed = toBase64Url(JSON.stringify(wire))
+  const pieces: string[] = []
+  for (let i = 0; i < packed.length; i += LINK_PIECE_LENGTH) pieces.push(packed.slice(i, i + LINK_PIECE_LENGTH))
+  return pieces.join('/')
 }
 
-// Unpacks and checks a link's payload. Anything malformed throws a CardLinkError with a readable message.
+// Unpacks and checks a link's payload, in pieces or (as links made before the pieces were) in one.
+// Anything malformed throws a CardLinkError with a readable message.
 export function decodeCardPayload(payload: string): CardPayload {
-  if (!/^[A-Za-z0-9_-]+$/.test(payload)) throw new CardLinkError()
+  const packed = payload.replace(/\//g, '')
+  if (!/^[A-Za-z0-9_-]+$/.test(packed)) throw new CardLinkError()
   let json: unknown
   try {
-    json = JSON.parse(fromBase64Url(payload))
+    json = JSON.parse(fromBase64Url(packed))
   } catch {
     throw new CardLinkError()
   }
