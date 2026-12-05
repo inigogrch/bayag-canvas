@@ -1,5 +1,6 @@
 import type { ReadingStatus } from '@/lib/contracts/flow'
 import type { TasteCard } from '@/lib/contracts/taste-card'
+import { formatYearSpan } from '@/lib/card/years'
 import styles from './card.module.css'
 
 export interface CardBackProps {
@@ -10,12 +11,7 @@ export interface CardBackProps {
 
 export function CardBack({ card }: CardBackProps) {
   const { facts } = card
-  const span =
-    facts.earliestYear === null
-      ? null
-      : facts.earliestYear === facts.latestYear || facts.latestYear === null
-        ? String(facts.earliestYear)
-        : `${facts.earliestYear} to ${facts.latestYear}`
+  const span = formatYearSpan(facts.earliestYear, facts.latestYear)
 
   return (
     <div className={styles.face}>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { copy } from '@/content/copy'
 import { SharedCard } from '@/containers/SharedCard'
 import styles from '@/containers/SharedCard.module.css'
 import { getCatalog } from '@/lib/art/catalog'
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
 // Suspense boundary and the rest of the page stays in the static shell.
 export default function SharedCardPage({ params }: PageProps<'/c/[payload]'>) {
   return (
-    <main className={styles.page}>
-      <Suspense fallback={<p role="status" className={styles.status}>Opening the card…</p>}>
+    <main>
+      <Suspense fallback={<p role="status" className={styles.status}>{copy.sharedCard.opening}</p>}>
         {params.then(({ payload }) => (
           <SharedCard opened={openCardLink(payload, getCatalog())} />
         ))}

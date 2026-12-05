@@ -1,76 +1,84 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { CardScene } from '@/components/card/CardScene'
+import { useRouter } from 'next/navigation'
+import { useState, useSyncExternalStore } from 'react'
+import { FlowStage } from '@/components/flow/FlowStage'
 import { copy } from '@/content/copy'
-import { apiErrorSchema, readingResponseSchema, type ReadingResponse } from '@/lib/contracts/api'
-import type { FoldState, ReadingStatus } from '@/lib/contracts/flow'
+import type { FlowActions, FlowView, FoldState, ReadingStatus } from '@/lib/contracts/flow'
 import type { TasteCard } from '@/lib/contracts/taste-card'
 import type { OpenedCard } from '@/lib/card/open'
+import { postReading } from '@/lib/flow/requests'
 import styles from './SharedCard.module.css'
 
-const NO_NOTE = 'This card was sent before its note was written.'
+const noSubscription = () => () => {}
+const nothing = () => {}
 
-// Asks for the written note. Only the piece ids are sent, never the names on the card.
-async function requestReading(card: TasteCard): Promise<ReadingResponse> {
-  let response: Response
-  try {
-    response = await fetch('/api/card/reading', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ pieces: card.pieces.map((piece) => piece.id) }),
-    })
-  } catch {
-    throw new Error(copy.errors.network)
-  }
-  const body: unknown = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(apiErrorSchema.safeParse(body).data?.error.message ?? copy.errors.unexpected)
-  const parsed = readingResponseSchema.safeParse(body)
-  if (!parsed.success) throw new Error(copy.errors.unexpected)
-  return parsed.data
-}
-
-// A card opened from its link: its own fold state, no flow store.
+// A card opened from its link, shown on the designer's card step: its own fold state, no flow store.
 function OpenCard({ card: linked }: { card: TasteCard }) {
+  const router = useRouter()
   const [card, setCard] = useState(linked)
   const [fold, setFold] = useState<FoldState>('closed')
   const [reading, setReading] = useState<ReadingStatus>(
-    linked.reading ? { status: 'ready' } : { status: 'failed', message: NO_NOTE },
+    linked.reading ? { status: 'ready' } : { status: 'failed', message: copy.sharedCard.noNote },
+  )
+  // This page's own address is only known in the browser; the server and the first paint have none.
+  const shareUrl = useSyncExternalStore(
+    noSubscription,
+    () => window.location.href,
+    () => null,
   )
 
+  // Only the piece ids are sent, never the names on the card.
   async function retryReading() {
     if (reading.status === 'pending') return
     setReading({ status: 'pending' })
-    try {
-      const result = await requestReading(card)
-      setCard((current) => ({ ...current, reading: result.reading, fonts: result.fonts }))
-      setReading({ status: 'ready' })
-    } catch (error) {
-      setReading({ status: 'failed', message: error instanceof Error ? error.message : copy.errors.unexpected })
+    const reply = await postReading({ pieces: card.pieces.map((piece) => piece.id) })
+    if (!reply.ok) {
+      setReading({ status: 'failed', message: reply.message })
+      return
     }
+    setCard((current) => ({ ...current, reading: reply.value.reading, fonts: reply.value.fonts }))
+    setReading({ status: 'ready' })
   }
 
-  return (
-    <>
-      <div className={styles.scene}>
-        <CardScene
-          card={card}
-          fold={fold}
-          reading={reading}
-          onOpen={() => setFold('open')}
-          onClose={() => setFold('closed')}
-          onFlip={() => setFold((current) => (current === 'open' ? 'back' : 'open'))}
-          onRetryReading={retryReading}
-        />
-      </div>
-      <div className={styles.actions}>
-        <Link href="/" className={styles.primary}>
-          Make your own
-        </Link>
-      </div>
-    </>
-  )
+  const toMuseum = () => router.push('/')
+  // Only the card step's actions can be reached here; the rest belong to steps this page never shows.
+  const actions: FlowActions = {
+    removePick: nothing,
+    clearPicks: nothing,
+    startCard: nothing,
+    setFrom: nothing,
+    setTo: nothing,
+    setMessage: nothing,
+    backToPicking: nothing,
+    backToDetails: nothing,
+    makeCard: nothing,
+    retryReading: () => void retryReading(),
+    openCard: () => setFold('open'),
+    closeCard: () => setFold('closed'),
+    flipCard: () => setFold((current) => (current === 'open' ? 'back' : 'open')),
+    backToMuseum: toMuseum,
+    startOver: toMuseum,
+  }
+
+  const view: FlowView = {
+    step: 'card',
+    picks: card.pieces,
+    maxPicks: 5,
+    pickNotice: null,
+    from: card.from ?? '',
+    to: card.to ?? '',
+    message: card.message ?? '',
+    card,
+    shareUrl,
+    cardError: null,
+    reading,
+    fold,
+    actions,
+  }
+
+  return <FlowStage view={view} museum={null} />
 }
 
 export function SharedCard({ opened }: { opened: OpenedCard }) {
@@ -78,11 +86,11 @@ export function SharedCard({ opened }: { opened: OpenedCard }) {
   return (
     <div className={styles.problem}>
       <div role="alert">
-        <h1 className={styles.heading}>This card cannot be opened</h1>
+        <h1 className={styles.heading}>{copy.sharedCard.cannotOpen}</h1>
         <p className={styles.message}>{opened.message}</p>
       </div>
       <Link href="/" className={styles.primary}>
-        Go to the museum
+        {copy.sharedCard.toMuseum}
       </Link>
     </div>
   )

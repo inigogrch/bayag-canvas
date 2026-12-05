@@ -7,6 +7,12 @@ export const copy = {
   picks: {
     limitReached: 'You can pick up to five pieces. Remove one to choose another.',
   },
+  sharedCard: {
+    opening: 'Opening the card…',
+    noNote: 'This card was sent before its note was written.',
+    cannotOpen: 'This card cannot be opened',
+    toMuseum: 'Go to the museum',
+  },
   errors: {
     catalogNotBuilt: 'The museum catalog has not been built yet, so there is nothing to show.',
     network: 'We could not reach the server. Check your connection and try again.',
