@@ -39,8 +39,14 @@ export function CardBack({ card }: CardBackProps) {
             <dd>{facts.mediums.join(', ')}</dd>
           </>
         )}
+        {facts.departments.length > 0 && (
+          <>
+            <dt>Departments</dt>
+            <dd>{facts.departments.join(', ')}</dd>
+          </>
+        )}
       </dl>
-      <ol>
+      <ol className={styles.pieceList}>
         {card.pieces.map((artwork) => (
           <li key={artwork.id}>
             <a href={artwork.museumUrl} target="_blank" rel="noreferrer">

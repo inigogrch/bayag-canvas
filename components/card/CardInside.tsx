@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { ReadingStatus } from '@/lib/contracts/flow'
 import type { TasteCard } from '@/lib/contracts/taste-card'
 import styles from './card.module.css'
@@ -11,6 +12,16 @@ export interface CardInsideProps {
 const supportClass = [styles.support1, styles.support2, styles.support3]
 
 export function CardInside({ card, reading, onRetryReading }: CardInsideProps) {
+  // Once the person asks again, the retry button stays put (unavailable, saying what is happening)
+  // while the note is written, so keyboard focus is not dropped to the page.
+  const [retried, setRetried] = useState(false)
+  const failed = reading.status === 'failed'
+  const retry = () => {
+    if (!failed) return
+    setRetried(true)
+    onRetryReading()
+  }
+
   return (
     <div className={styles.face}>
       <ul className={styles.pieces}>
@@ -38,12 +49,17 @@ export function CardInside({ card, reading, onRetryReading }: CardInsideProps) {
             ))}
           </ul>
         </>
-      ) : reading.status === 'failed' ? (
-        <div role="alert">
-          <p>The note could not be written.</p>
-          <p>{reading.message}</p>
-          <button type="button" className={styles.faceButton} onClick={onRetryReading}>
-            Try again
+      ) : failed || retried ? (
+        <div role={failed ? 'alert' : 'status'}>
+          {reading.status === 'failed' && (
+            <>
+              <p>The note could not be written.</p>
+              <p>{reading.message}</p>
+            </>
+          )}
+          {/* aria-disabled rather than disabled: a disabled button gives up focus. */}
+          <button type="button" className={styles.faceButton} aria-disabled={!failed || undefined} onClick={retry}>
+            {failed ? 'Try again' : 'Writing your note…'}
           </button>
         </div>
       ) : (
