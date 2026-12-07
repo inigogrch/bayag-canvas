@@ -31,7 +31,7 @@ const onWall = () => within(screen.getByRole('list', { name: 'Wall' })).getAllBy
 const picks = () => within(screen.getByRole('region', { name: 'Your picks' })).getAllByRole('button', { name: /^Remove/ }).map((b) => b.getAttribute('aria-label'))
 
 // The filters read as a sentence, "Showing {type} from {museum} in {colour}", whose three blanks open menus.
-const sentence = () => screen.getByText((_, el) => el?.tagName === 'P' && Boolean(el.textContent?.startsWith('Showing')))
+const sentence = () => screen.getByRole('group', { name: 'Filter the wall' })
 const said = () => sentence().textContent?.replace(/▾/g, '')
 const phrase = (which: 'kind' | 'museum') => within(sentence()).getAllByRole('button')[which === 'kind' ? 0 : 1]
 async function choose(user: ReturnType<typeof userEvent.setup>, which: 'kind' | 'museum', name: string) {

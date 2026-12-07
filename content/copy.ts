@@ -5,6 +5,8 @@ export const copy = {
     instructions: 'Drag, scroll or use the arrow keys to look around. Press Enter or Space to pick the piece in focus.',
   },
   wallFilters: {
+    /** What screen readers call the sentence of filters as a whole. */
+    label: 'Filter the wall',
     museumGroup: 'Museum',
     kindGroup: 'Type of art',
     /** The filters read as one sentence: "Showing {kind} from {museum} in {colour}". */

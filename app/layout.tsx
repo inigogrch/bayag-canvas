@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next'
-import { Agentation } from 'agentation'
 import { fontVariables } from '@/styles/fonts'
 import './globals.css'
 
@@ -18,8 +17,6 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className={fontVariables}>
       <body>
         {children}
-        {/* Annotation toolbar for design feedback; development only. */}
-        {process.env.NODE_ENV === 'development' && <Agentation />}
       </body>
     </html>
   )

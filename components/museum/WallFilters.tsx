@@ -43,7 +43,7 @@ const colorDots: Record<ColorChoice, string> = {
  */
 export function WallFilters({ choice, museums, kinds, colors, onMuseumChange, onKindChange, onColorChange }: WallFiltersProps) {
   const [open, setOpen] = useState<'kind' | 'museum' | 'color' | null>(null)
-  const root = useRef<HTMLParagraphElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const { wallFilters: words } = copy
 
   useEffect(() => {
@@ -56,7 +56,8 @@ export function WallFilters({ choice, museums, kinds, colors, onMuseumChange, on
   }, [open])
 
   return (
-    <p ref={root} className={styles.sentence}>
+    // A div, not a paragraph: each phrase's menu holds a fieldset, which a paragraph may not contain.
+    <div ref={root} className={styles.sentence} role="group" aria-label={words.label}>
       {words.showing}{' '}
       <Phrase
         label={words.kindGroup}
@@ -88,7 +89,7 @@ export function WallFilters({ choice, museums, kinds, colors, onMuseumChange, on
         value={choice.color}
         onChange={(c) => onColorChange(c as ColorChoice)}
       />
-    </p>
+    </div>
   )
 }
 
@@ -120,7 +121,7 @@ function Phrase({ label, text, dot, open, onOpenChange, options, value, onChange
   }
 
   return (
-    <span className={styles.phrase}>
+    <div className={styles.phrase}>
       <button
         ref={trigger}
         type="button"
@@ -143,7 +144,7 @@ function Phrase({ label, text, dot, open, onOpenChange, options, value, onChange
         )}
       </button>
       {open && (
-        <span id={id} className={styles.menu} onKeyDown={(e) => (e.key === 'Escape' || e.key === 'Enter') && close()}>
+        <div id={id} className={styles.menu} onKeyDown={(e) => (e.key === 'Escape' || e.key === 'Enter') && close()}>
           <fieldset className={styles.group}>
             <legend className={styles.legend}>{label}</legend>
             {options.map((o) => (
@@ -171,8 +172,8 @@ function Phrase({ label, text, dot, open, onOpenChange, options, value, onChange
               </label>
             ))}
           </fieldset>
-        </span>
+        </div>
       )}
-    </span>
+    </div>
   )
 }

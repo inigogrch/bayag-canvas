@@ -28,7 +28,7 @@ function setup(color: ColorChoice = 'any') {
 describe('WallFilters', () => {
   it('reads as one sentence with the current choices', () => {
     setup()
-    expect(screen.getByText(/Showing/).textContent?.replace(/▾/g, '')).toBe('Showing paintings from both museums in all colours')
+    expect(screen.getByRole('group', { name: 'Filter the wall' }).textContent?.replace(/▾/g, '')).toBe('Showing paintings from both museums in all colours')
     expect(screen.queryByRole('radio')).toBeNull()
   })
 
